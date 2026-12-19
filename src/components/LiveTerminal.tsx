@@ -16,7 +16,7 @@ import {
   Zap,
 } from "lucide-react";
 import { DESK_META, type DeskAsset, type DeskId } from "@/lib/marketCatalog";
-import type { HorizonResult, RoughVolResult, VbpBucket } from "@/lib/quantEngine";
+import type { EngineMode, HorizonResult, RoughVolResult, VbpBucket } from "@/lib/quantEngine";
 
 interface OptionsLabData {
   underlying: string;
@@ -45,6 +45,7 @@ interface TerminalPayload {
   ok: boolean;
   timestamp: number;
   desk: DeskId;
+  engine?: EngineMode;
   asset: DeskAsset;
   spot: number;
   confluence: { buy: number; sell: number; hold: number };
@@ -99,6 +100,7 @@ function fmtPx(px: number, currency: "$" | "₹"): string {
 export function LiveTerminal() {
   const [desk, setDesk] = useState<DeskId>("crypto");
   const [symbol, setSymbol] = useState<string>(DESK_META.crypto.defaultAsset);
+  const [engineMode, setEngineMode] = useState<EngineMode>("of_entropy");
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -143,12 +145,12 @@ export function LiveTerminal() {
     return () => clearInterval(id);
   }, []);
 
-  const fetchSnapshot = useCallback(async (targetDesk: DeskId, targetSym: string) => {
+  const fetchSnapshot = useCallback(async (targetDesk: DeskId, targetSym: string, targetEngine: EngineMode) => {
     setLoading(true);
     setError(null);
     try {
       const res = await fetch(
-        `/api/terminal?desk=${encodeURIComponent(targetDesk)}&symbol=${encodeURIComponent(targetSym)}`,
+        `/api/terminal?desk=${encodeURIComponent(targetDesk)}&symbol=${encodeURIComponent(targetSym)}&engine=${encodeURIComponent(targetEngine)}`,
         { cache: "no-store" }
       );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -162,17 +164,17 @@ export function LiveTerminal() {
   }, []);
 
   useEffect(() => {
-    fetchSnapshot(desk, symbol);
-  }, [desk, symbol, fetchSnapshot]);
+    fetchSnapshot(desk, symbol, engineMode);
+  }, [desk, symbol, engineMode, fetchSnapshot]);
 
   // 60s auto-refresh loop
   useEffect(() => {
     if (!autoRefresh) return;
     const id = setInterval(() => {
-      fetchSnapshot(desk, symbol);
+      fetchSnapshot(desk, symbol, engineMode);
     }, 60000);
     return () => clearInterval(id);
-  }, [autoRefresh, desk, symbol, fetchSnapshot]);
+  }, [autoRefresh, desk, symbol, engineMode, fetchSnapshot]);
 
   // Live 24/7 Binance Multiplexed WebSocket (aggTrade + depth5@100ms) on Crypto Desk
   useEffect(() => {
@@ -366,6 +368,32 @@ export function LiveTerminal() {
             })}
           </div>
 
+          {/* Dual-Engine Switcher: Pure Orderflow+Entropy (Zero EMA) vs Trend+ER (v2.2) */}
+          <div className="flex items-center gap-1 rounded-lg border border-[#1e2636] bg-[#0d1118] p-1">
+            {(
+              [
+                { id: "of_entropy" as EngineMode, label: "Orderflow + Entropy (Zero EMA)" },
+                { id: "trend_er" as EngineMode, label: "Trend + ER (v2.2)" },
+              ] as const
+            ).map((m) => {
+              const active = engineMode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setEngineMode(m.id)}
+                  className={`rounded-md px-2.5 py-1 font-mono-tech text-[10px] font-medium transition-colors cursor-pointer ${
+                    active
+                      ? "bg-sky-500/15 text-sky-300 border border-sky-500/35"
+                      : "text-[#8b96a8] hover:text-white border border-transparent"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
+
           {/* Asset Selector & Refresh Controls */}
           <div className="flex flex-wrap items-center gap-2">
             <select
@@ -393,7 +421,7 @@ export function LiveTerminal() {
 
             <button
               type="button"
-              onClick={() => fetchSnapshot(desk, symbol)}
+              onClick={() => fetchSnapshot(desk, symbol, engineMode)}
               disabled={loading}
               className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 px-3 py-1.5 font-mono-tech text-[11px] font-semibold text-[#06110d] transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
@@ -460,7 +488,11 @@ export function LiveTerminal() {
                   ? `${data.confluence.buy}B / ${data.confluence.sell}S / ${data.confluence.hold}H`
                   : "—"
               }
-              sub="EMA8/21 Trend · Edge/Cost + ER Gate"
+              sub={
+                engineMode === "of_entropy"
+                  ? "Pure CVD + Dual-WPE · Zero EMA"
+                  : "EMA8/21 Trend · Edge/Cost + ER Gate"
+              }
               accent={
                 data && data.confluence.buy > data.confluence.sell
                   ? "text-emerald-400"
@@ -554,7 +586,9 @@ export function LiveTerminal() {
               <span>8-TIMEFRAME EVENT-CLOCK 4-ALPHA MATRIX ({activeAsset.symbol})</span>
             </div>
             <span className="font-mono-tech text-[10px] text-[#64748b]">
-              α1 Impulse/CVD (35%) · α2 EVWAP5+OFI (22%) · α3 WPE-6 (18%) · α4 VBP (10%) · Trend (15%) · Edge/Cost + Kaufman ER Gate
+              {engineMode === "of_entropy"
+                ? "Pure Orderflow + Entropy (Zero EMA): α1 CVD/Div (38%) · α2 EVWAP8+OFI (24%) · α3 Dual-WPE/SOTD (22%) · α4 VBP DOM (16%)"
+                : "Trend + ER (v2.2): α1 Impulse/CVD (35%) · α2 EVWAP5+OFI (22%) · α3 WPE-6 (18%) · α4 VBP (10%) · EMA8/21 Trend (15%)"}
             </span>
           </div>
 

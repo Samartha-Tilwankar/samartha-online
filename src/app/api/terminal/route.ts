@@ -3,6 +3,7 @@ import { DESK_META, type DeskId } from "@/lib/marketCatalog";
 import {
   computeRoughVolAndHar,
   evaluateHorizonWith7LayerAudit,
+  type EngineMode,
   type RawBar,
 } from "@/lib/quantEngine";
 
@@ -340,6 +341,8 @@ export async function GET(req: NextRequest) {
 
   const reqSym = searchParams.get("symbol") ?? deskCfg.defaultAsset;
   const asset = deskCfg.assets.find((a) => a.id === reqSym) ?? deskCfg.assets[0];
+  const engineParam = searchParams.get("engine");
+  const engineMode: EngineMode = engineParam === "trend_er" ? "trend_er" : "of_entropy";
 
   let bars1s: RawBar[] = [];
   let src1s = "NONE";
@@ -424,7 +427,8 @@ export async function GET(req: NextRequest) {
       cw,
       Boolean(asset.isIndex),
       deskCfg.feeBps,
-      hLabel === "15M-EQ"
+      hLabel === "15M-EQ",
+      engineMode
     );
   });
 
@@ -443,6 +447,7 @@ export async function GET(req: NextRequest) {
     ok: true,
     timestamp: Date.now(),
     desk,
+    engine: engineMode,
     asset,
     spot: metaSpot || (bars1h.length > 0 ? bars1h[bars1h.length - 1].c : 0),
     confluence: {

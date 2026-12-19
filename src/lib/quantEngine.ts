@@ -23,6 +23,8 @@ export interface EventBar {
   spreadBps: number;
 }
 
+export type EngineMode = "of_entropy" | "trend_er";
+
 export type ExecAction =
   | "ENTRY_LONG"
   | "ENTRY_SHORT"
@@ -384,7 +386,8 @@ export function compute4AlphasAndBt(
   bars: EventBar[],
   hLabel: string,
   feeBps: number,
-  computeDom = false
+  computeDom = false,
+  engineMode: EngineMode = "of_entropy"
 ): { scored: ScoredBar[]; stats: BacktestStats; vbpDom: VbpBucket[] } {
   const n = bars.length;
   if (n === 0) {
@@ -400,8 +403,8 @@ export function compute4AlphasAndBt(
   const c = bars.map((b) => b.c);
   const atr8 = computeWilderAtr(h, l, c, 8);
   const atr14 = computeWilderAtr(h, l, c, 14);
-  const emaFast = computeEma(c, 8);
-  const emaSlow = computeEma(c, 21);
+  const emaFast = engineMode === "trend_er" ? computeEma(c, 8) : [];
+  const emaSlow = engineMode === "trend_er" ? computeEma(c, 21) : [];
   const ofi = bars.map((b) => Math.max(-1, Math.min(1, b.delta / Math.max(b.qvol, 1e-12))));
   const cvd = new Array<number>(n);
   let cum = 0;
@@ -410,131 +413,222 @@ export function compute4AlphasAndBt(
     cvd[i] = cum;
   }
   const logC = c.map((x) => Math.log(Math.max(x, 1e-12)));
-  const kOf = 0.13;
   const ln6 = Math.log(6);
   const isMicro = hLabel === "30S-EQ" || hLabel === "1M-EQ" || hLabel === "5M-EQ";
-  const wpeGate = 0.82;
   const rtCostBase = (2 * feeBps + (bars[0]?.spreadBps ?? 1.2)) / 10000;
 
+  const calcWpe = (t: number, triplets: number) => {
+    if (t < triplets + 1) return { wpe: 1, sotd: 0 };
+    const wts = [0, 0, 0, 0, 0, 0];
+    for (let k = t - triplets + 1; k <= t; k++) {
+      const v0 = logC[k - 2];
+      const v1 = logC[k - 1];
+      const v2 = logC[k];
+      const mean = (v0 + v1 + v2) / 3;
+      const vr = ((v0 - mean) ** 2 + (v1 - mean) ** 2 + (v2 - mean) ** 2) / 3;
+      if (vr > 1e-18) {
+        const idxs = [0, 1, 2].sort((ia, ib) => {
+          const va = ia === 0 ? v0 : ia === 1 ? v1 : v2;
+          const vb = ib === 0 ? v0 : ib === 1 ? v1 : v2;
+          return va - vb || ia - ib;
+        });
+        wts[MOTIF_MAP[idxs.join(",")]] += vr;
+      }
+    }
+    const wt = wts.reduce((acc, x) => acc + x, 0);
+    if (wt <= 1e-18) return { wpe: 1, sotd: 0 };
+    let ent = 0;
+    const probs = wts.map((x) => x / wt);
+    for (const p of probs) if (p > 0) ent -= p * Math.log(p);
+    const wpe = ent / ln6;
+    const sotd = probs[0] + 0.3 * probs[1] - (probs[5] + 0.3 * probs[4]);
+    return { wpe, sotd };
+  };
+
   const scored: ScoredBar[] = new Array(n);
+  const sotdMacroArr = new Array<number>(n).fill(0);
+  const wpeFastArr = new Array<number>(n).fill(1);
   let lastDom: VbpBucket[] = [];
 
   for (let t = 0; t < n; t++) {
     const b = bars[t];
     let a1 = 0;
     let a1Regime = "NEUTRAL";
-    if (t >= 2) {
-      const fastLb = 2;
-      const slowLb = Math.min(4, t);
-      const zPFast = (c[t] - c[t - fastLb]) / Math.max(1.45 * atr8[t], 0.0004 * c[t]);
-      const zPSlow = (c[t] - c[t - slowLb]) / Math.max(1.95 * atr8[t], 0.0005 * c[t]);
-      const zP = 0.6 * zPFast + 0.4 * zPSlow;
-
-      let sumQFast = 0;
-      for (let j = t - fastLb + 1; j <= t; j++) sumQFast += Math.max(bars[j].qvol, 1e-12);
-      let sumQSlow = 0;
-      for (let j = t - slowLb + 1; j <= t; j++) sumQSlow += Math.max(bars[j].qvol, 1e-12);
-
-      const zOfFast = (cvd[t] - cvd[t - fastLb]) / Math.max(kOf * sumQFast, 1e-12);
-      const zOfSlow = (cvd[t] - cvd[t - slowLb]) / Math.max(kOf * sumQSlow, 1e-12);
-      const zOf = 0.6 * zOfFast + 0.4 * zOfSlow;
-
-      if (zOf >= 0.28 && zP <= -0.3) {
-        a1 = -Math.tanh((zOf - zP) / 1.45);
-        a1Regime = "SELL_DIV";
-      } else if (zOf <= -0.28 && zP >= 0.3) {
-        a1 = Math.tanh((zP - zOf) / 1.45);
-        a1Regime = "BUY_DIV";
-      } else if (Math.abs(zP) >= 0.25 && Math.abs(zOf) >= 0.2 && zP * zOf > 0) {
-        a1 = 0.78 * Math.tanh((zP + zOf) / 1.9);
-        a1Regime = zP > 0 ? "BULL_FLOW" : "BEAR_FLOW";
-      }
-    }
-
-    // Fast 5-bar eVWAP + immediate OFI acceleration
-    const sv = Math.max(0, t - 4);
-    let numEv = 0;
-    let denEv = 0;
-    for (let j = sv; j <= t; j++) {
-      const pt = (bars[j].h + bars[j].l + 2 * bars[j].c) / 4;
-      const q = Math.max(bars[j].qvol, 1e-12);
-      numEv += pt * q;
-      denEv += q;
-    }
-    const evwap8 = numEv / Math.max(denEv, 1e-12);
-    const op = t >= 1 ? ofi[t - 1] : ofi[t];
-    const ofiAccel = ofi[t] - op;
-    const distAtr = (c[t] - evwap8) / atr8[t];
-    const a2 = Math.tanh(0.75 * distAtr + 1.85 * (0.72 * ofi[t] + 0.28 * op) + 0.45 * ofiAccel);
-
-    // Fast 6-triplet causal Weighted Permutation Entropy
+    let evwap8 = c[t];
+    let a2 = 0;
     let wpe = 1;
     let sotd = 0;
     let a3 = 0;
-    if (t >= 7) {
-      const wts = [0, 0, 0, 0, 0, 0];
-      for (let k = t - 5; k <= t; k++) {
-        const v0 = logC[k - 2];
-        const v1 = logC[k - 1];
-        const v2 = logC[k];
-        const mean = (v0 + v1 + v2) / 3;
-        const vr = ((v0 - mean) ** 2 + (v1 - mean) ** 2 + (v2 - mean) ** 2) / 3;
-        if (vr > 1e-18) {
-          const idxs = [0, 1, 2].sort((ia, ib) => {
-            const va = ia === 0 ? v0 : ia === 1 ? v1 : v2;
-            const vb = ib === 0 ? v0 : ib === 1 ? v1 : v2;
-            return va - vb || ia - ib;
-          });
-          wts[MOTIF_MAP[idxs.join(",")]] += vr;
+    let a4 = 0;
+    let bias = 0;
+    let signal: "BUY" | "SELL" | "HOLD" = "HOLD";
+
+    if (engineMode === "of_entropy") {
+      // PURE ORDERFLOW + DUAL-SCALE ENTROPY (ZERO EMA)
+      if (t >= 3) {
+        const fLb = 3;
+        const sLb = Math.min(8, t);
+        const zPF = (c[t] - c[t - fLb]) / Math.max(1.6 * atr8[t], 0.0004 * c[t]);
+        const zPS = (c[t] - c[t - sLb]) / Math.max(2.2 * atr14[t], 0.0005 * c[t]);
+        const zP = 0.55 * zPF + 0.45 * zPS;
+
+        let sqF = 0;
+        for (let j = t - fLb + 1; j <= t; j++) sqF += Math.max(bars[j].qvol, 1e-12);
+        let sqS = 0;
+        for (let j = t - sLb + 1; j <= t; j++) sqS += Math.max(bars[j].qvol, 1e-12);
+
+        const zOfF = (cvd[t] - cvd[t - fLb]) / Math.max(0.14 * sqF, 1e-12);
+        const zOfS = (cvd[t] - cvd[t - sLb]) / Math.max(0.14 * sqS, 1e-12);
+        const zOf = 0.55 * zOfF + 0.45 * zOfS;
+
+        if (zOf >= 0.3 && zP <= -0.35) {
+          a1 = -Math.tanh((zOf - zP) / 1.5);
+          a1Regime = "SELL_DIV";
+        } else if (zOf <= -0.3 && zP >= 0.35) {
+          a1 = Math.tanh((zP - zOf) / 1.5);
+          a1Regime = "BUY_DIV";
+        } else if (Math.abs(zP) >= 0.28 && Math.abs(zOf) >= 0.22 && zP * zOf > 0) {
+          a1 = 0.78 * Math.tanh((zP + zOf) / 2.0);
+          a1Regime = zP > 0 ? "BULL_FLOW" : "BEAR_FLOW";
         }
       }
-      const wt = wts.reduce((acc, x) => acc + x, 0);
-      if (wt > 1e-18) {
-        let ent = 0;
-        const probs = wts.map((x) => x / wt);
-        for (const p of probs) if (p > 0) ent -= p * Math.log(p);
-        wpe = ent / ln6;
-        sotd = probs[0] + 0.3 * probs[1] - (probs[5] + 0.3 * probs[4]);
-        a3 = Math.max(0, Math.min(1, (0.88 - wpe) / 0.36)) * Math.tanh(2.9 * sotd);
+
+      // 14-bar pure CVD accumulation ratio (zero EMA)
+      let cvdMacro = 0;
+      if (t >= 14) {
+        let sqM = 0;
+        for (let j = t - 13; j <= t; j++) sqM += Math.max(bars[j].qvol, 1e-12);
+        cvdMacro = (cvd[t] - cvd[t - 14]) / Math.max(sqM, 1e-12);
       }
-    }
 
-    // Causal 10-bar Kaufman Efficiency Ratio (filters out sideways chop)
-    let er = 0;
-    if (t >= 10) {
-      let path = 0;
-      for (let k = t - 9; k <= t; k++) path += Math.abs(c[k] - c[k - 1]);
-      er = path > 1e-12 ? Math.abs(c[t] - c[t - 10]) / path : 0;
-    }
+      const sv = Math.max(0, t - 7);
+      let numEv = 0;
+      let denEv = 0;
+      for (let j = sv; j <= t; j++) {
+        const pt = (bars[j].h + bars[j].l + 2 * bars[j].c) / 4;
+        const q = Math.max(bars[j].qvol, 1e-12);
+        numEv += pt * q;
+        denEv += q;
+      }
+      evwap8 = numEv / Math.max(denEv, 1e-12);
+      const op = t >= 1 ? ofi[t - 1] : ofi[t];
+      const distAtr = (c[t] - evwap8) / atr14[t];
+      a2 = Math.tanh(0.8 * distAtr + 1.85 * (0.68 * ofi[t] + 0.32 * op));
 
-    const rng = b.h - b.l;
-    const clvT = rng > 1e-12 ? (2 * b.c - b.h - b.l) / rng : 0;
-    const wLo = rng > 1e-12 ? (Math.min(b.o, b.c) - b.l) / rng : 0;
-    const wHi = rng > 1e-12 ? (b.h - Math.max(b.o, b.c)) / rng : 0;
-    const sD = Math.max(0, t - 11);
-    const { imb: vImb, dom } = build34Vbp(bars, sD, t, atr8[t], c[t], 34, 0.85);
-    if (computeDom && t === n - 1) lastDom = dom;
-    const a4 = Math.tanh(1.15 * clvT + 0.85 * (wLo - wHi) + 0.85 * vImb);
+      const fastE = calcWpe(t, 7);
+      const macroE = calcWpe(t, 14);
+      wpe = fastE.wpe;
+      wpeFastArr[t] = wpe;
+      sotd = 0.55 * fastE.sotd + 0.45 * macroE.sotd;
+      sotdMacroArr[t] = macroE.sotd;
+      a3 = Math.max(0, Math.min(1, (0.85 - wpe) / 0.35)) * Math.tanh(2.85 * sotd);
 
-    // Causal structural trend slope (EMA8 vs EMA21) prevents counter-trend dead-cat bounce losses
-    const trendScore = Math.tanh((emaFast[t] - emaSlow[t]) / Math.max(0.9 * atr14[t], 1e-9));
-    const bias = 100 * (0.35 * a1 + 0.22 * a2 + 0.18 * a3 + 0.1 * a4 + 0.15 * trendScore);
+      const rng = b.h - b.l;
+      const clvT = rng > 1e-12 ? (2 * b.c - b.h - b.l) / rng : 0;
+      const wLo = rng > 1e-12 ? (Math.min(b.o, b.c) - b.l) / rng : 0;
+      const wHi = rng > 1e-12 ? (b.h - Math.max(b.o, b.c)) / rng : 0;
+      const sD = Math.max(0, t - 11);
+      const { imb: vImb, dom } = build34Vbp(bars, sD, t, atr14[t], c[t], 34, 0.85);
+      if (computeDom && t === n - 1) lastDom = dom;
+      a4 = Math.tanh(1.1 * clvT + 0.85 * (wLo - wHi) + 0.65 * vImb);
 
-    // Causal Edge-over-Cost Gate + Kaufman ER + Trend Alignment + Anti-Chasing Pullback Entry
-    const atrPct = atr14[t] / Math.max(c[t], 1e-9);
-    const edgeOk = atrPct >= (isMicro ? 4.5 : 3.5) * rtCostBase;
-    const erOk = er >= (isMicro ? 0.34 : 0.26);
-    const trendUp = emaFast[t] > emaSlow[t] && c[t] > emaSlow[t];
-    const trendDn = emaFast[t] < emaSlow[t] && c[t] < emaSlow[t];
+      bias = 100 * (0.38 * a1 + 0.24 * a2 + 0.22 * a3 + 0.16 * a4);
 
-    let signal: "BUY" | "SELL" | "HOLD" = "HOLD";
-    if (edgeOk && erOk && wpe < wpeGate) {
-      if (isMicro) {
-        if (trendUp && bias >= 22 && ofi[t] > 0.15 && distAtr <= 0.85) signal = "BUY";
-        else if (trendDn && bias <= -22 && ofi[t] < -0.15 && distAtr >= -0.85) signal = "SELL";
-      } else {
-        if (trendUp && bias >= 18 && distAtr <= 1.6) signal = "BUY";
-        else if (trendDn && bias <= -18 && distAtr >= -1.6) signal = "SELL";
+      const atrPct = atr14[t] / Math.max(c[t], 1e-9);
+      const edgeOk = atrPct >= (isMicro ? 5.5 : 3.0) * rtCostBase;
+      const entOk = fastE.wpe <= (isMicro ? 0.72 : 0.78) && macroE.wpe <= 0.85;
+      const flowUp = cvdMacro >= 0.05 && macroE.sotd >= 0.14 && c[t] >= evwap8;
+      const flowDn = cvdMacro <= -0.05 && macroE.sotd <= -0.14 && c[t] <= evwap8;
+
+      if (edgeOk && entOk) {
+        if (bias >= 20 && flowUp && distAtr <= 1.5) signal = "BUY";
+        else if (bias <= -20 && flowDn && distAtr >= -1.5) signal = "SELL";
+      }
+    } else {
+      // TREND + KAUFMAN ER (v2.2)
+      const kOf = 0.13;
+      const wpeGate = 0.82;
+      if (t >= 2) {
+        const fastLb = 2;
+        const slowLb = Math.min(4, t);
+        const zPFast = (c[t] - c[t - fastLb]) / Math.max(1.45 * atr8[t], 0.0004 * c[t]);
+        const zPSlow = (c[t] - c[t - slowLb]) / Math.max(1.95 * atr8[t], 0.0005 * c[t]);
+        const zP = 0.6 * zPFast + 0.4 * zPSlow;
+
+        let sumQFast = 0;
+        for (let j = t - fastLb + 1; j <= t; j++) sumQFast += Math.max(bars[j].qvol, 1e-12);
+        let sumQSlow = 0;
+        for (let j = t - slowLb + 1; j <= t; j++) sumQSlow += Math.max(bars[j].qvol, 1e-12);
+
+        const zOfFast = (cvd[t] - cvd[t - fastLb]) / Math.max(kOf * sumQFast, 1e-12);
+        const zOfSlow = (cvd[t] - cvd[t - slowLb]) / Math.max(kOf * sumQSlow, 1e-12);
+        const zOf = 0.6 * zOfFast + 0.4 * zOfSlow;
+
+        if (zOf >= 0.28 && zP <= -0.3) {
+          a1 = -Math.tanh((zOf - zP) / 1.45);
+          a1Regime = "SELL_DIV";
+        } else if (zOf <= -0.28 && zP >= 0.3) {
+          a1 = Math.tanh((zP - zOf) / 1.45);
+          a1Regime = "BUY_DIV";
+        } else if (Math.abs(zP) >= 0.25 && Math.abs(zOf) >= 0.2 && zP * zOf > 0) {
+          a1 = 0.78 * Math.tanh((zP + zOf) / 1.9);
+          a1Regime = zP > 0 ? "BULL_FLOW" : "BEAR_FLOW";
+        }
+      }
+
+      const sv = Math.max(0, t - 4);
+      let numEv = 0;
+      let denEv = 0;
+      for (let j = sv; j <= t; j++) {
+        const pt = (bars[j].h + bars[j].l + 2 * bars[j].c) / 4;
+        const q = Math.max(bars[j].qvol, 1e-12);
+        numEv += pt * q;
+        denEv += q;
+      }
+      evwap8 = numEv / Math.max(denEv, 1e-12);
+      const op = t >= 1 ? ofi[t - 1] : ofi[t];
+      const ofiAccel = ofi[t] - op;
+      const distAtr = (c[t] - evwap8) / atr8[t];
+      a2 = Math.tanh(0.75 * distAtr + 1.85 * (0.72 * ofi[t] + 0.28 * op) + 0.45 * ofiAccel);
+
+      const e6 = calcWpe(t, 6);
+      wpe = e6.wpe;
+      sotd = e6.sotd;
+      a3 = Math.max(0, Math.min(1, (0.88 - wpe) / 0.36)) * Math.tanh(2.9 * sotd);
+
+      let er = 0;
+      if (t >= 10) {
+        let path = 0;
+        for (let k = t - 9; k <= t; k++) path += Math.abs(c[k] - c[k - 1]);
+        er = path > 1e-12 ? Math.abs(c[t] - c[t - 10]) / path : 0;
+      }
+
+      const rng = b.h - b.l;
+      const clvT = rng > 1e-12 ? (2 * b.c - b.h - b.l) / rng : 0;
+      const wLo = rng > 1e-12 ? (Math.min(b.o, b.c) - b.l) / rng : 0;
+      const wHi = rng > 1e-12 ? (b.h - Math.max(b.o, b.c)) / rng : 0;
+      const sD = Math.max(0, t - 11);
+      const { imb: vImb, dom } = build34Vbp(bars, sD, t, atr8[t], c[t], 34, 0.85);
+      if (computeDom && t === n - 1) lastDom = dom;
+      a4 = Math.tanh(1.15 * clvT + 0.85 * (wLo - wHi) + 0.85 * vImb);
+
+      const trendScore = Math.tanh((emaFast[t] - emaSlow[t]) / Math.max(0.9 * atr14[t], 1e-9));
+      bias = 100 * (0.35 * a1 + 0.22 * a2 + 0.18 * a3 + 0.1 * a4 + 0.15 * trendScore);
+
+      const atrPct = atr14[t] / Math.max(c[t], 1e-9);
+      const edgeOk = atrPct >= (isMicro ? 4.5 : 3.5) * rtCostBase;
+      const erOk = er >= (isMicro ? 0.34 : 0.26);
+      const trendUp = emaFast[t] > emaSlow[t] && c[t] > emaSlow[t];
+      const trendDn = emaFast[t] < emaSlow[t] && c[t] < emaSlow[t];
+
+      if (edgeOk && erOk && wpe < wpeGate) {
+        if (isMicro) {
+          if (trendUp && bias >= 22 && ofi[t] > 0.15 && distAtr <= 0.85) signal = "BUY";
+          else if (trendDn && bias <= -22 && ofi[t] < -0.15 && distAtr >= -0.85) signal = "SELL";
+        } else {
+          if (trendUp && bias >= 18 && distAtr <= 1.6) signal = "BUY";
+          else if (trendDn && bias <= -18 && distAtr >= -1.6) signal = "SELL";
+        }
       }
     }
 
@@ -559,10 +653,11 @@ export function compute4AlphasAndBt(
     };
   }
 
-  // Strictly Causal t+1 Open Execution Backtester:
-  // - Trend-structure exit (flattens only on EMA8 break + bias reversal, letting winners run)
-  // - 2-bar post-stop cooldown (eliminates wick re-entry whipsaws)
-  // - Two-stage profit-locking Chandelier ATR(14) trailing stop (2.5x initial -> 1.6x in profit)
+  // Strictly Causal t+1 Open Execution Backtester
+  const initStopMult = engineMode === "of_entropy" ? 2.0 : 2.5;
+  const tightStopMult = engineMode === "of_entropy" ? 1.3 : 1.6;
+  const profitTriggerMult = engineMode === "of_entropy" ? 1.8 : 2.0;
+
   let pos: -1 | 0 | 1 = 0;
   let ent = 0;
   let stp = 0;
@@ -592,10 +687,26 @@ export function compute4AlphasAndBt(
       des = pos === 0 && cooldownLong > 0 ? 0 : 1;
     } else if (prevSig === "SELL") {
       des = pos === 0 && cooldownShort > 0 ? 0 : -1;
-    } else if (pos === 1 && c[t - 1] < emaFast[t - 1] && prevBias <= -10) {
-      des = 0;
-    } else if (pos === -1 && c[t - 1] > emaFast[t - 1] && prevBias >= 10) {
-      des = 0;
+    } else if (engineMode === "of_entropy") {
+      if (
+        pos === 1 &&
+        ((sotdMacroArr[t - 1] < 0 && prevBias <= -12) ||
+          (wpeFastArr[t - 1] >= 0.92 && c[t - 1] > ent && prevBias <= 0))
+      ) {
+        des = 0;
+      } else if (
+        pos === -1 &&
+        ((sotdMacroArr[t - 1] > 0 && prevBias >= 12) ||
+          (wpeFastArr[t - 1] >= 0.92 && c[t - 1] < ent && prevBias >= 0))
+      ) {
+        des = 0;
+      }
+    } else {
+      if (pos === 1 && c[t - 1] < emaFast[t - 1] && prevBias <= -10) {
+        des = 0;
+      } else if (pos === -1 && c[t - 1] > emaFast[t - 1] && prevBias >= 10) {
+        des = 0;
+      }
     }
 
     if (cooldownLong > 0) cooldownLong--;
@@ -621,7 +732,7 @@ export function compute4AlphasAndBt(
         ent = pos === 1 ? b.o * (1 + s) : b.o * (1 - s);
         pk = b.o;
         tr = b.o;
-        stp = pos === 1 ? pk - 2.5 * prevAtr : tr + 2.5 * prevAtr;
+        stp = pos === 1 ? pk - initStopMult * prevAtr : tr + initStopMult * prevAtr;
         execAction =
           wasPos !== 0
             ? pos === 1
@@ -647,8 +758,8 @@ export function compute4AlphasAndBt(
         execPrice = rx;
       } else {
         pk = Math.max(pk, b.h);
-        const inProfit = pk - ent >= 2.0 * prevAtr;
-        const trailMult = inProfit ? 1.6 : 2.5;
+        const inProfit = pk - ent >= profitTriggerMult * prevAtr;
+        const trailMult = inProfit ? tightStopMult : initStopMult;
         stp = Math.max(stp, pk - trailMult * prevAtr);
       }
     } else if (pos === -1) {
@@ -664,8 +775,8 @@ export function compute4AlphasAndBt(
         execPrice = rx;
       } else {
         tr = Math.min(tr, b.l);
-        const inProfit = ent - tr >= 2.0 * prevAtr;
-        const trailMult = inProfit ? 1.6 : 2.5;
+        const inProfit = ent - tr >= profitTriggerMult * prevAtr;
+        const trailMult = inProfit ? tightStopMult : initStopMult;
         stp = Math.min(stp, tr + trailMult * prevAtr);
       }
     }
@@ -705,7 +816,8 @@ export function evaluateHorizonWith7LayerAudit(
   calWin: number,
   isIndex: boolean,
   feeBps: number,
-  includeDom: boolean
+  includeDom: boolean,
+  engineMode: EngineMode = "of_entropy"
 ): HorizonResult {
   const hyg = auditOhlcvHygiene(rawBars);
   if (rawBars.length < 25) {
@@ -739,7 +851,7 @@ export function evaluateHorizonWith7LayerAudit(
   const startIdx = Math.min(20, Math.max(5, Math.floor(rawBars.length / 8)));
   const enriched = enrichLaggedCausal(rawBars, isIndex, sliceMins, calWin);
   const evBars = buildEventBarsCausal(enriched, eqMins, startIdx);
-  const { scored, stats, vbpDom } = compute4AlphasAndBt(evBars, horizon, feeBps, includeDom);
+  const { scored, stats, vbpDom } = compute4AlphasAndBt(evBars, horizon, feeBps, includeDom, engineMode);
 
   // Proof 1: Truncated Prefix Replay Invariance
   let trOk = true;
@@ -753,7 +865,7 @@ export function evaluateHorizonWith7LayerAudit(
     );
     const kt = evT.length;
     if (kt >= 5) {
-      const { scored: scT } = compute4AlphasAndBt(evT, horizon, feeBps, false);
+      const { scored: scT } = compute4AlphasAndBt(evT, horizon, feeBps, false, engineMode);
       for (let i = 0; i < kt; i++) {
         const d = Math.max(
           Math.abs(scored[i].bias - scT[i].bias),
@@ -777,7 +889,7 @@ export function evaluateHorizonWith7LayerAudit(
         ? { ...b, o: b.o * 3.5, h: b.h * 3.5, l: b.l * 3.5, c: b.c * 3.5, qvol: b.qvol * 3.5, delta: b.delta * 3.5 }
         : { ...b }
     );
-    const { scored: scC } = compute4AlphasAndBt(corr, horizon, feeBps, false);
+    const { scored: scC } = compute4AlphasAndBt(corr, horizon, feeBps, false, engineMode);
     for (let i = 0; i <= cf; i++) {
       const d = Math.max(
         Math.abs(scored[i].bias - scC[i].bias),
