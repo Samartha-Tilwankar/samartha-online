@@ -28,7 +28,7 @@ export const DESK_META: Record<
   crypto: {
     name: "Crypto 24/7 Live Terminal",
     shortName: "Crypto 24/7",
-    feedSummary: "Binance Multiplex WS (aggTrade + depth5@100ms) + Deribit Options GEX",
+    feedSummary: "Binance Live Market Feed + Deribit Options Telemetry",
     sessionDesc: "24/7/365 Continuous · 1D-EQ = 1440m",
     dayEqMins: 1440,
     annDays: 365,
@@ -48,7 +48,7 @@ export const DESK_META: Record<
   us: {
     name: "US Equities & Vol Terminal",
     shortName: "US Markets",
-    feedSummary: "Alpaca / Yahoo Finance Live Feed + 4-Alpha MFT + Rough Vol HAR-RV-CJ",
+    feedSummary: "US Equities Live Feed + Volatility Telemetry",
     sessionDesc: "US RTH 09:30–16:00 ET · 1D-EQ = 390m",
     dayEqMins: 390,
     annDays: 252,
@@ -69,7 +69,7 @@ export const DESK_META: Record<
   india: {
     name: "India NSE/BSE Quant Terminal",
     shortName: "India NSE/BSE",
-    feedSummary: "NSE/BSE Live Feed (Kotak Neo v3 Architecture) + 8-TF 4-Alpha + VBP DOM",
+    feedSummary: "NSE/BSE Live Market Feed + Multi-Horizon Telemetry",
     sessionDesc: "NSE/BSE 09:15–15:30 IST · 1D-EQ = 375m",
     dayEqMins: 375,
     annDays: 252,

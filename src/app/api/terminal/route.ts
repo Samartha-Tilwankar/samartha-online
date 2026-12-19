@@ -342,7 +342,8 @@ export async function GET(req: NextRequest) {
   const reqSym = searchParams.get("symbol") ?? deskCfg.defaultAsset;
   const asset = deskCfg.assets.find((a) => a.id === reqSym) ?? deskCfg.assets[0];
   const engineParam = searchParams.get("engine");
-  const engineMode: EngineMode = engineParam === "trend_er" ? "trend_er" : "of_entropy";
+  const engineMode: EngineMode =
+    engineParam === "b" || engineParam === "trend_er" ? "trend_er" : "of_entropy";
 
   let bars1s: RawBar[] = [];
   let src1s = "NONE";
@@ -443,11 +444,42 @@ export async function GET(req: NextRequest) {
   const sellCount = horizons.filter((h) => h.signal === "SELL").length;
   const vbpDom = horizons.find((h) => h.horizon === "15M-EQ")?.vbpDom ?? [];
 
+  // Strip proprietary alpha components, internal regimes, entropy parameters, and indicator lines
+  // before returning public JSON so strategy logic cannot be reverse-engineered via DevTools.
+  const publicHorizons = horizons.map((h) => ({
+    horizon: h.horizon,
+    tier: h.tier,
+    source: h.source,
+    barsCount: h.barsCount,
+    bias: h.bias,
+    signal: h.signal,
+    retPct: h.retPct,
+    windowRetPct: h.windowRetPct,
+    ddPct: h.ddPct,
+    nTrades: h.nTrades,
+    winPct: h.winPct,
+    hygiene: h.hygiene,
+    truncReplay: h.truncReplay,
+    corrupt35x: h.corrupt35x,
+    execLag: h.execLag,
+    passAll: h.passAll,
+    candles: h.candles.map((c) => ({
+      ts: c.ts,
+      o: c.o,
+      h: c.h,
+      l: c.l,
+      c: c.c,
+      pos: c.pos,
+      execAction: c.execAction,
+      execPrice: c.execPrice,
+    })),
+  }));
+
   return NextResponse.json({
     ok: true,
     timestamp: Date.now(),
     desk,
-    engine: engineMode,
+    engine: engineMode === "trend_er" ? "b" : "a",
     asset,
     spot: metaSpot || (bars1h.length > 0 ? bars1h[bars1h.length - 1].c : 0),
     confluence: {
@@ -459,7 +491,7 @@ export async function GET(req: NextRequest) {
       ? "7-LAYER AUDIT: ALL PASS (0.000000000000)"
       : "AUDIT WARNING",
     allPass,
-    horizons,
+    horizons: publicHorizons,
     vbpDom,
     roughVol,
     optionsLab,

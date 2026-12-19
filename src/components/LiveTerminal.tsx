@@ -16,7 +16,38 @@ import {
   Zap,
 } from "lucide-react";
 import { DESK_META, type DeskAsset, type DeskId } from "@/lib/marketCatalog";
-import type { EngineMode, HorizonResult, RoughVolResult, VbpBucket } from "@/lib/quantEngine";
+import type { ExecAction, RoughVolResult, VbpBucket } from "@/lib/quantEngine";
+
+type PublicEngineId = "a" | "b";
+
+interface PublicHorizonResult {
+  horizon: string;
+  tier: string;
+  source: string;
+  barsCount: number;
+  bias: number;
+  signal: "BUY" | "SELL" | "HOLD" | "WARMUP";
+  retPct: number;
+  windowRetPct: number;
+  ddPct: number;
+  nTrades: number;
+  winPct: number;
+  hygiene: string;
+  truncReplay: string;
+  corrupt35x: string;
+  execLag: string;
+  passAll: boolean;
+  candles: {
+    ts: number;
+    o: number;
+    h: number;
+    l: number;
+    c: number;
+    pos: -1 | 0 | 1;
+    execAction: ExecAction;
+    execPrice: number | null;
+  }[];
+}
 
 interface OptionsLabData {
   underlying: string;
@@ -45,13 +76,13 @@ interface TerminalPayload {
   ok: boolean;
   timestamp: number;
   desk: DeskId;
-  engine?: EngineMode;
+  engine?: PublicEngineId;
   asset: DeskAsset;
   spot: number;
   confluence: { buy: number; sell: number; hold: number };
   auditBadge: string;
   allPass: boolean;
-  horizons: HorizonResult[];
+  horizons: PublicHorizonResult[];
   vbpDom: VbpBucket[];
   roughVol: RoughVolResult | null;
   optionsLab: OptionsLabData | null;
@@ -100,7 +131,7 @@ function fmtPx(px: number, currency: "$" | "₹"): string {
 export function LiveTerminal() {
   const [desk, setDesk] = useState<DeskId>("crypto");
   const [symbol, setSymbol] = useState<string>(DESK_META.crypto.defaultAsset);
-  const [engineMode, setEngineMode] = useState<EngineMode>("of_entropy");
+  const [engineMode, setEngineMode] = useState<PublicEngineId>("a");
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -145,7 +176,7 @@ export function LiveTerminal() {
     return () => clearInterval(id);
   }, []);
 
-  const fetchSnapshot = useCallback(async (targetDesk: DeskId, targetSym: string, targetEngine: EngineMode) => {
+  const fetchSnapshot = useCallback(async (targetDesk: DeskId, targetSym: string, targetEngine: PublicEngineId) => {
     setLoading(true);
     setError(null);
     try {
@@ -368,12 +399,12 @@ export function LiveTerminal() {
             })}
           </div>
 
-          {/* Dual-Engine Switcher: Pure Orderflow+Entropy (Zero EMA) vs Trend+ER (v2.2) */}
+          {/* Dual-Model Switcher (Proprietary Engine A vs Engine B) */}
           <div className="flex items-center gap-1 rounded-lg border border-[#1e2636] bg-[#0d1118] p-1">
             {(
               [
-                { id: "of_entropy" as EngineMode, label: "Orderflow + Entropy (Zero EMA)" },
-                { id: "trend_er" as EngineMode, label: "Trend + ER (v2.2)" },
+                { id: "a" as PublicEngineId, label: "Model A · Primary" },
+                { id: "b" as PublicEngineId, label: "Model B · Adaptive" },
               ] as const
             ).map((m) => {
               const active = engineMode === m.id;
@@ -489,9 +520,9 @@ export function LiveTerminal() {
                   : "—"
               }
               sub={
-                engineMode === "of_entropy"
-                  ? "Pure CVD + Dual-WPE · Zero EMA"
-                  : "EMA8/21 Trend · Edge/Cost + ER Gate"
+                engineMode === "a"
+                  ? "Model A · Proprietary Signal Engine"
+                  : "Model B · Proprietary Signal Engine"
               }
               accent={
                 data && data.confluence.buy > data.confluence.sell
@@ -578,17 +609,15 @@ export function LiveTerminal() {
           )}
         </section>
 
-        {/* 8-Timeframe 4-Alpha Matrix Table */}
+        {/* 8-Timeframe Multi-Horizon Signal Matrix Table */}
         <section className="rounded-xl border border-[#1e2636] bg-[#0d121b] p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold text-sky-400">
               <Layers className="h-4 w-4" />
-              <span>8-TIMEFRAME EVENT-CLOCK 4-ALPHA MATRIX ({activeAsset.symbol})</span>
+              <span>8-HORIZON SIGNAL &amp; PERFORMANCE MATRIX ({activeAsset.symbol})</span>
             </div>
             <span className="font-mono-tech text-[10px] text-[#64748b]">
-              {engineMode === "of_entropy"
-                ? "Pure Orderflow + Entropy (Zero EMA): α1 CVD/Div (38%) · α2 EVWAP8+OFI (24%) · α3 Dual-WPE/SOTD (22%) · α4 VBP DOM (16%)"
-                : "Trend + ER (v2.2): α1 Impulse/CVD (35%) · α2 EVWAP5+OFI (22%) · α3 WPE-6 (18%) · α4 VBP (10%) · EMA8/21 Trend (15%)"}
+              Proprietary Quantitative Engine · Strictly Causal t+1 Open Execution
             </span>
           </div>
 
@@ -597,16 +626,12 @@ export function LiveTerminal() {
               <thead>
                 <tr className="border-b border-[#1f2937] bg-[#111827] text-[#93c5fd]">
                   <th className="px-2.5 py-2 text-left">Horizon</th>
-                  <th className="px-2.5 py-2 text-right">Tier</th>
-                  <th className="px-2.5 py-2 text-right">Bars</th>
-                  <th className="px-2.5 py-2 text-right">Bias</th>
+                  <th className="px-2.5 py-2 text-right">Feed Tier</th>
+                  <th className="px-2.5 py-2 text-right">Samples</th>
+                  <th className="px-2.5 py-2 text-right">Conviction</th>
                   <th className="px-2.5 py-2 text-center">Signal</th>
-                  <th className="px-2.5 py-2 text-right">α1(40%)</th>
-                  <th className="px-2.5 py-2 text-right">Regime</th>
-                  <th className="px-2.5 py-2 text-right">α2(25%)</th>
-                  <th className="px-2.5 py-2 text-right">α3(20%)</th>
-                  <th className="px-2.5 py-2 text-right">WPE</th>
-                  <th className="px-2.5 py-2 text-right">α4(15%)</th>
+                  <th className="px-2.5 py-2 text-right">Trades</th>
+                  <th className="px-2.5 py-2 text-right">Win%</th>
                   <th className="px-2.5 py-2 text-right">BT Ret%</th>
                   <th className="px-2.5 py-2 text-right">MaxDD%</th>
                 </tr>
@@ -642,14 +667,10 @@ export function LiveTerminal() {
                         {h.signal}
                       </span>
                     </td>
-                    <td className="px-2.5 py-2 text-right">{h.a1.toFixed(2)}</td>
-                    <td className="px-2.5 py-2 text-right text-[11px] text-[#cbd5e1]">{h.regime}</td>
-                    <td className="px-2.5 py-2 text-right">{h.a2.toFixed(2)}</td>
-                    <td className="px-2.5 py-2 text-right">{h.a3.toFixed(2)}</td>
-                    <td className="px-2.5 py-2 text-right text-[#94a3b8]">{h.wpe.toFixed(3)}</td>
-                    <td className="px-2.5 py-2 text-right">{h.a4.toFixed(2)}</td>
+                    <td className="px-2.5 py-2 text-right text-[#cbd5e1]">{h.nTrades}</td>
+                    <td className="px-2.5 py-2 text-right text-[#cbd5e1]">{h.winPct.toFixed(0)}%</td>
                     <td
-                      className={`px-2.5 py-2 text-right ${
+                      className={`px-2.5 py-2 text-right font-semibold ${
                         h.retPct >= 0 ? "text-emerald-400" : "text-rose-400"
                       }`}
                     >
@@ -666,15 +687,15 @@ export function LiveTerminal() {
           </div>
         </section>
 
-        {/* All 8 Event-Clock Candlestick + EVWAP8 Charts */}
+        {/* All 8 Multi-Horizon Price & Execution Charts */}
         <section className="rounded-xl border border-[#1e2636] bg-[#0d121b] p-4">
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold text-sky-400">
               <Activity className="h-4 w-4" />
-              <span>ALL 8 EVENT-CLOCK CANDLESTICK &amp; EVWAP5 CHARTS ({activeAsset.symbol})</span>
+              <span>ALL 8 MULTI-HORIZON EXECUTION CHARTS ({activeAsset.symbol})</span>
             </div>
             <span className="font-mono-tech text-[10px] text-[#64748b]">
-              Amber = EVWAP5 · ▲/▼ Exact t+1 Open Fills · ● Exit/Stop
+              ▲ Long Fill · ▼ Short Fill · ● Exit (Exact t+1 Open)
             </span>
           </div>
 
@@ -690,7 +711,7 @@ export function LiveTerminal() {
           {/* Panel 1: 8-TF Bias Confluence Bar Chart */}
           <div className="rounded-xl border border-[#1e2636] bg-[#0d121b] p-4">
             <div className="mb-3 font-mono-tech text-xs font-semibold text-sky-400">
-              ALL-8-TF COMPOSITE BIAS (±17 GATES)
+              ALL-8-TF SIGNAL CONVICTION
             </div>
             <div className="space-y-2">
               {(data?.horizons ?? []).map((h) => {
@@ -731,7 +752,7 @@ export function LiveTerminal() {
               <span>
                 {desk === "crypto"
                   ? `LIVE BINANCE L5 DEPTH (${activeAsset.symbol})`
-                  : "34-BUCKET VBP INSTITUTIONAL DOM (15M-EQ)"}
+                  : "MARKET LIQUIDITY PROFILE (15M)"}
               </span>
               {desk === "crypto" && (
                 <span className="text-[10px] text-emerald-400">100ms WS</span>
@@ -802,7 +823,7 @@ export function LiveTerminal() {
             <div className="mb-3 font-mono-tech text-xs font-semibold text-sky-400">
               {desk === "crypto"
                 ? `24/7 WHALE TAKER PRINTS (${activeAsset.symbol})`
-                : "34-BUCKET VBP INSTITUTIONAL HVN NODES"}
+                : "KEY LIQUIDITY LEVELS"}
             </div>
 
             {desk === "crypto" ? (
@@ -1046,7 +1067,7 @@ function MetricTile({
   );
 }
 
-function MiniCandleChart({ h, currency }: { h: HorizonResult; currency: "$" | "₹" }) {
+function MiniCandleChart({ h, currency }: { h: PublicHorizonResult; currency: "$" | "₹" }) {
   const candles = h.candles;
   const W = 520;
   const H = 150;
@@ -1058,7 +1079,7 @@ function MiniCandleChart({ h, currency }: { h: HorizonResult; currency: "$" | "�
       <div className="rounded-lg border border-[#1a2232] bg-[#0a0e16] p-3">
         <div className="font-mono-tech text-[11px] font-semibold text-white">{h.horizon}</div>
         <div className="py-10 text-center font-mono-tech text-xs text-[#64748b]">
-          Warming up event-clock bars...
+          Warming up market bars...
         </div>
       </div>
     );
@@ -1076,7 +1097,6 @@ function MiniCandleChart({ h, currency }: { h: HorizonResult; currency: "$" | "�
   const toX = (i: number) => padX + (i / (candles.length - 1)) * (W - padX * 2);
   const toY = (v: number) => H - padY - ((v - yMin) / (yMax - yMin)) * (H - padY * 2);
   const bw = Math.max(2.5, ((W - padX * 2) / candles.length) * 0.62);
-  const evPts = candles.map((c, i) => `${toX(i).toFixed(1)},${toY(c.evwap8).toFixed(1)}`).join(" ");
   const lastC = candles[candles.length - 1];
 
   return (
@@ -1096,7 +1116,6 @@ function MiniCandleChart({ h, currency }: { h: HorizonResult; currency: "$" | "�
             {h.signal} ({h.bias >= 0 ? "+" : ""}
             {h.bias.toFixed(1)})
           </span>
-          <span className="text-[#64748b]">{h.regime}</span>
         </div>
         <div className="flex items-center gap-2 text-[#94a3b8]">
           <span>{fmtPx(lastC.c, currency)}</span>
@@ -1181,10 +1200,9 @@ function MiniCandleChart({ h, currency }: { h: HorizonResult; currency: "$" | "�
             </g>
           );
         })}
-        <polyline fill="none" stroke="#f59e0b" strokeWidth="1.5" points={evPts} />
       </svg>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[9px] text-[#64748b]">
-        <span>▲/▼ Exact t+1 Open Fills (Zero Illusion) · ● Exit/Stop</span>
+        <span>▲/▼ Exact t+1 Open Fills · ● Exit</span>
         <span>
           {h.nTrades} trades · {h.winPct.toFixed(0)}% win · DD {h.ddPct.toFixed(2)}%
         </span>
@@ -1197,7 +1215,7 @@ function VbpDomChart({ buckets, currency }: { buckets: VbpBucket[]; currency: "$
   if (!buckets.length) {
     return (
       <div className="py-12 text-center font-mono-tech text-xs text-[#64748b]">
-        Awaiting 34-bucket VBP DOM...
+        Awaiting market liquidity profile...
       </div>
     );
   }
