@@ -460,7 +460,7 @@ export function LiveTerminal() {
                   ? `${data.confluence.buy}B / ${data.confluence.sell}S / ${data.confluence.hold}H`
                   : "—"
               }
-              sub="±22 Bias Gate · WPE Guard"
+              sub="±17 Bias Gate · Universal WPE Guard"
               accent={
                 data && data.confluence.buy > data.confluence.sell
                   ? "text-emerald-400"
@@ -554,7 +554,7 @@ export function LiveTerminal() {
               <span>8-TIMEFRAME EVENT-CLOCK 4-ALPHA MATRIX ({activeAsset.symbol})</span>
             </div>
             <span className="font-mono-tech text-[10px] text-[#64748b]">
-              α1 CVD Div/Flow (38%) · α2 EVWAP8+OFI (24%) · α3 WPE/SOTD (20%) · α4 VBP DOM (18%)
+              α1 Fast CVD/Impulse (40%) · α2 EVWAP5+OFI Accel (25%) · α3 Fast WPE-6 (20%) · α4 VBP DOM (15%)
             </span>
           </div>
 
@@ -567,12 +567,12 @@ export function LiveTerminal() {
                   <th className="px-2.5 py-2 text-right">Bars</th>
                   <th className="px-2.5 py-2 text-right">Bias</th>
                   <th className="px-2.5 py-2 text-center">Signal</th>
-                  <th className="px-2.5 py-2 text-right">α1(38%)</th>
+                  <th className="px-2.5 py-2 text-right">α1(40%)</th>
                   <th className="px-2.5 py-2 text-right">Regime</th>
-                  <th className="px-2.5 py-2 text-right">α2(24%)</th>
+                  <th className="px-2.5 py-2 text-right">α2(25%)</th>
                   <th className="px-2.5 py-2 text-right">α3(20%)</th>
                   <th className="px-2.5 py-2 text-right">WPE</th>
-                  <th className="px-2.5 py-2 text-right">α4(18%)</th>
+                  <th className="px-2.5 py-2 text-right">α4(15%)</th>
                   <th className="px-2.5 py-2 text-right">BT Ret%</th>
                   <th className="px-2.5 py-2 text-right">MaxDD%</th>
                 </tr>
@@ -585,9 +585,9 @@ export function LiveTerminal() {
                     <td className="px-2.5 py-2 text-right text-[#94a3b8]">{h.barsCount}</td>
                     <td
                       className={`px-2.5 py-2 text-right font-semibold ${
-                        h.bias >= 22
+                        h.bias >= 17
                           ? "text-emerald-400"
-                          : h.bias <= -22
+                          : h.bias <= -17
                           ? "text-rose-400"
                           : "text-slate-300"
                       }`}
@@ -637,10 +637,10 @@ export function LiveTerminal() {
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold text-sky-400">
               <Activity className="h-4 w-4" />
-              <span>ALL 8 EVENT-CLOCK CANDLESTICK &amp; EVWAP8 CHARTS ({activeAsset.symbol})</span>
+              <span>ALL 8 EVENT-CLOCK CANDLESTICK &amp; EVWAP5 CHARTS ({activeAsset.symbol})</span>
             </div>
             <span className="font-mono-tech text-[10px] text-[#64748b]">
-              Amber = EVWAP8 · ▲ BUY · ▼ SELL
+              Amber = EVWAP5 · ▲/▼ Exact t+1 Open Fills · ● Exit/Stop
             </span>
           </div>
 
@@ -656,7 +656,7 @@ export function LiveTerminal() {
           {/* Panel 1: 8-TF Bias Confluence Bar Chart */}
           <div className="rounded-xl border border-[#1e2636] bg-[#0d121b] p-4">
             <div className="mb-3 font-mono-tech text-xs font-semibold text-sky-400">
-              ALL-8-TF COMPOSITE BIAS (±22 GATES)
+              ALL-8-TF COMPOSITE BIAS (±17 GATES)
             </div>
             <div className="space-y-2">
               {(data?.horizons ?? []).map((h) => {
@@ -669,9 +669,9 @@ export function LiveTerminal() {
                       <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[#334155]" />
                       <div
                         className={`absolute top-0 bottom-0 ${
-                          h.bias >= 22
+                          h.bias >= 17
                             ? "bg-emerald-500"
-                            : h.bias <= -22
+                            : h.bias <= -17
                             ? "bg-rose-500"
                             : "bg-slate-500"
                         }`}
@@ -1064,9 +1064,24 @@ function MiniCandleChart({ h, currency }: { h: HorizonResult; currency: "$" | "�
           </span>
           <span className="text-[#64748b]">{h.regime}</span>
         </div>
-        <div className="text-[#94a3b8]">
-          {fmtPx(lastC.c, currency)} · Ret {h.retPct >= 0 ? "+" : ""}
-          {h.retPct.toFixed(2)}%
+        <div className="flex items-center gap-2 text-[#94a3b8]">
+          <span>{fmtPx(lastC.c, currency)}</span>
+          <span
+            className={
+              h.windowRetPct >= 0 ? "text-emerald-400" : "text-rose-400"
+            }
+            title="Causal t+1 net return over visible 55-bar window"
+          >
+            55b {h.windowRetPct >= 0 ? "+" : ""}
+            {h.windowRetPct.toFixed(2)}%
+          </span>
+          <span
+            className={h.retPct >= 0 ? "text-emerald-300/80" : "text-rose-300/80"}
+            title="Causal t+1 net return over full event-bar history"
+          >
+            Full {h.retPct >= 0 ? "+" : ""}
+            {h.retPct.toFixed(2)}%
+          </span>
         </div>
       </div>
 
@@ -1077,8 +1092,23 @@ function MiniCandleChart({ h, currency }: { h: HorizonResult; currency: "$" | "�
           const col = up ? "#22c55e" : "#ef4444";
           const yTop = toY(Math.max(c.o, c.c));
           const yBot = toY(Math.min(c.o, c.c));
+          const fillY = c.execPrice !== null ? toY(c.execPrice) : toY(c.o);
+          const isLongFill = c.execAction === "ENTRY_LONG" || c.execAction === "FLIP_LONG";
+          const isShortFill = c.execAction === "ENTRY_SHORT" || c.execAction === "FLIP_SHORT";
+          const isExitFill = c.execAction === "EXIT_STOP" || c.execAction === "EXIT_DECAY";
+          const colBandW = (W - padX * 2) / Math.max(candles.length - 1, 1);
           return (
             <g key={i}>
+              {/* Subtle causal position-held tint so actual exposure is never hidden */}
+              {c.pos !== 0 && (
+                <rect
+                  x={x - colBandW / 2}
+                  y={padY}
+                  width={colBandW}
+                  height={H - padY * 2}
+                  fill={c.pos === 1 ? "rgba(16,185,129,0.06)" : "rgba(244,63,94,0.06)"}
+                />
+              )}
               <line x1={x} y1={toY(c.h)} x2={x} y2={toY(c.l)} stroke={col} strokeWidth="1" />
               <rect
                 x={x - bw / 2}
@@ -1087,17 +1117,44 @@ function MiniCandleChart({ h, currency }: { h: HorizonResult; currency: "$" | "�
                 height={Math.max(1.5, yBot - yTop)}
                 fill={col}
               />
-              {c.signal === "BUY" && (
-                <circle cx={x} cy={Math.min(H - 4, toY(c.l) + 6)} r="2.2" fill="#34d399" />
+              {/* Honest causal t+1 fill markers placed at the exact execution price */}
+              {isLongFill && (
+                <polygon
+                  points={`${x},${Math.max(4, fillY - 1)} ${x - 3.6},${Math.min(H - 3, fillY + 5.5)} ${x + 3.6},${Math.min(H - 3, fillY + 5.5)}`}
+                  fill="#34d399"
+                  stroke="#022c22"
+                  strokeWidth="0.6"
+                />
               )}
-              {c.signal === "SELL" && (
-                <circle cx={x} cy={Math.max(4, toY(c.h) - 6)} r="2.2" fill="#f43f5e" />
+              {isShortFill && (
+                <polygon
+                  points={`${x},${Math.min(H - 4, fillY + 1)} ${x - 3.6},${Math.max(3, fillY - 5.5)} ${x + 3.6},${Math.max(3, fillY - 5.5)}`}
+                  fill="#f43f5e"
+                  stroke="#4c0519"
+                  strokeWidth="0.6"
+                />
+              )}
+              {isExitFill && (
+                <circle
+                  cx={x}
+                  cy={Math.max(4, Math.min(H - 4, fillY))}
+                  r="2.4"
+                  fill={c.execAction === "EXIT_STOP" ? "#fbbf24" : "#94a3b8"}
+                  stroke="#0a0e16"
+                  strokeWidth="0.7"
+                />
               )}
             </g>
           );
         })}
         <polyline fill="none" stroke="#f59e0b" strokeWidth="1.5" points={evPts} />
       </svg>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[9px] text-[#64748b]">
+        <span>▲/▼ Exact t+1 Open Fills (Zero Illusion) · ● Exit/Stop</span>
+        <span>
+          {h.nTrades} trades · {h.winPct.toFixed(0)}% win · DD {h.ddPct.toFixed(2)}%
+        </span>
+      </div>
     </div>
   );
 }

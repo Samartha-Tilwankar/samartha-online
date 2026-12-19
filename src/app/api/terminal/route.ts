@@ -341,6 +341,8 @@ export async function GET(req: NextRequest) {
   const reqSym = searchParams.get("symbol") ?? deskCfg.defaultAsset;
   const asset = deskCfg.assets.find((a) => a.id === reqSym) ?? deskCfg.assets[0];
 
+  let bars1s: RawBar[] = [];
+  let src1s = "NONE";
   let bars1m: RawBar[] = [];
   let src1m = "NONE";
   let bars5m: RawBar[] = [];
@@ -351,12 +353,15 @@ export async function GET(req: NextRequest) {
   let metaSpot = 0;
 
   if (desk === "crypto") {
-    const [r1m, r5m, r1h, r1d] = await Promise.all([
+    const [r1s, r1m, r5m, r1h, r1d] = await Promise.all([
+      fetchBinanceKlines(asset.symbol, "1s", 1000),
       fetchBinanceKlines(asset.symbol, "1m", 1000),
       fetchBinanceKlines(asset.symbol, "5m", 1000),
       fetchBinanceKlines(asset.symbol, "1h", 1000),
       fetchBinanceKlines(asset.symbol, "1d", 240),
     ]);
+    bars1s = r1s.bars;
+    src1s = r1s.source;
     bars1m = r1m.bars;
     src1m = r1m.source;
     bars5m = r5m.bars;
@@ -364,7 +369,8 @@ export async function GET(req: NextRequest) {
     bars1h = r1h.bars;
     src1h = r1h.source;
     bars1d = r1d.bars;
-    if (bars1m.length > 0) metaSpot = bars1m[bars1m.length - 1].c;
+    if (bars1s.length > 0) metaSpot = bars1s[bars1s.length - 1].c;
+    else if (bars1m.length > 0) metaSpot = bars1m[bars1m.length - 1].c;
   } else {
     const [r1m, r5m, r1h, r1d] = await Promise.all([
       fetchYahooChart(asset.symbol, "5d", "1m"),
@@ -382,8 +388,8 @@ export async function GET(req: NextRequest) {
     metaSpot = r1m.metaPrice ?? r1h.metaPrice ?? r1d.metaPrice ?? 0;
   }
 
-  const horizonSpecs: [string, number, "1m" | "5m" | "1h"][] = [
-    ["30S-EQ", 0.5, "1m"],
+  const horizonSpecs: [string, number, "1s" | "1m" | "5m" | "1h"][] = [
+    ["30S-EQ", 0.5, desk === "crypto" && bars1s.length >= 120 ? "1s" : "1m"],
     ["1M-EQ", 1.0, "1m"],
     ["5M-EQ", 5.0, "1m"],
     ["15M-EQ", 15.0, "1m"],
@@ -394,6 +400,7 @@ export async function GET(req: NextRequest) {
   ];
 
   const tierMap = {
+    "1s": { bars: bars1s, src: src1s, sm: 1 / 60, calWin: 180 },
     "1m": { bars: bars1m, src: src1m, sm: 1, calWin: 180 },
     "5m": { bars: bars5m.length >= 25 ? bars5m : bars1m, src: bars5m.length >= 25 ? src5m : src1m, sm: bars5m.length >= 25 ? 5 : 1, calWin: 96 },
     "1h": { bars: bars1h, src: src1h, sm: 60, calWin: 24 },

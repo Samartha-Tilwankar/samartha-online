@@ -23,6 +23,15 @@ export interface EventBar {
   spreadBps: number;
 }
 
+export type ExecAction =
+  | "ENTRY_LONG"
+  | "ENTRY_SHORT"
+  | "FLIP_LONG"
+  | "FLIP_SHORT"
+  | "EXIT_STOP"
+  | "EXIT_DECAY"
+  | null;
+
 export interface ScoredBar extends EventBar {
   atr14: number;
   ofi: number;
@@ -36,6 +45,9 @@ export interface ScoredBar extends EventBar {
   a4: number;
   bias: number;
   signal: "BUY" | "SELL" | "HOLD";
+  pos: -1 | 0 | 1;
+  execAction: ExecAction;
+  execPrice: number | null;
   equity: number;
 }
 
@@ -70,6 +82,7 @@ export interface HorizonResult {
   wpe: number;
   a4: number;
   retPct: number;
+  windowRetPct: number;
   ddPct: number;
   nTrades: number;
   winPct: number;
@@ -86,6 +99,9 @@ export interface HorizonResult {
     c: number;
     evwap8: number;
     signal: string;
+    pos: -1 | 0 | 1;
+    execAction: ExecAction;
+    execPrice: number | null;
   }[];
   vbpDom?: VbpBucket[];
 }
@@ -370,6 +386,7 @@ export function compute4AlphasAndBt(
   const h = bars.map((b) => b.h);
   const l = bars.map((b) => b.l);
   const c = bars.map((b) => b.c);
+  const atr8 = computeWilderAtr(h, l, c, 8);
   const atr14 = computeWilderAtr(h, l, c, 14);
   const ofi = bars.map((b) => Math.max(-1, Math.min(1, b.delta / Math.max(b.qvol, 1e-12))));
   const cvd = new Array<number>(n);
@@ -379,9 +396,9 @@ export function compute4AlphasAndBt(
     cvd[i] = cum;
   }
   const logC = c.map((x) => Math.log(Math.max(x, 1e-12)));
-  const kOf = 0.14;
+  const kOf = 0.13;
   const ln6 = Math.log(6);
-  const chopGate = hLabel === "30S-EQ" || hLabel === "1M-EQ";
+  const wpeGate = hLabel === "30S-EQ" || hLabel === "1M-EQ" ? 0.83 : 0.87;
 
   const scored: ScoredBar[] = new Array(n);
   let lastDom: VbpBucket[] = [];
@@ -390,24 +407,36 @@ export function compute4AlphasAndBt(
     const b = bars[t];
     let a1 = 0;
     let a1Regime = "NEUTRAL";
-    if (t >= 5) {
-      const zP = (c[t] - c[t - 5]) / Math.max(2.1 * atr14[t], 0.0005 * c[t]);
-      let sumQ = 0;
-      for (let j = t - 4; j <= t; j++) sumQ += Math.max(bars[j].qvol, 1e-12);
-      const zOf = (cvd[t] - cvd[t - 5]) / Math.max(kOf * sumQ, 1e-12);
-      if (zOf >= 0.3 && zP <= -0.35) {
-        a1 = -Math.tanh((zOf - zP) / 1.55);
+    if (t >= 2) {
+      const fastLb = 2;
+      const slowLb = Math.min(4, t);
+      const zPFast = (c[t] - c[t - fastLb]) / Math.max(1.45 * atr8[t], 0.0004 * c[t]);
+      const zPSlow = (c[t] - c[t - slowLb]) / Math.max(1.95 * atr8[t], 0.0005 * c[t]);
+      const zP = 0.6 * zPFast + 0.4 * zPSlow;
+
+      let sumQFast = 0;
+      for (let j = t - fastLb + 1; j <= t; j++) sumQFast += Math.max(bars[j].qvol, 1e-12);
+      let sumQSlow = 0;
+      for (let j = t - slowLb + 1; j <= t; j++) sumQSlow += Math.max(bars[j].qvol, 1e-12);
+
+      const zOfFast = (cvd[t] - cvd[t - fastLb]) / Math.max(kOf * sumQFast, 1e-12);
+      const zOfSlow = (cvd[t] - cvd[t - slowLb]) / Math.max(kOf * sumQSlow, 1e-12);
+      const zOf = 0.6 * zOfFast + 0.4 * zOfSlow;
+
+      if (zOf >= 0.28 && zP <= -0.3) {
+        a1 = -Math.tanh((zOf - zP) / 1.45);
         a1Regime = "SELL_DIV";
-      } else if (zOf <= -0.3 && zP >= 0.35) {
-        a1 = Math.tanh((zP - zOf) / 1.55);
+      } else if (zOf <= -0.28 && zP >= 0.3) {
+        a1 = Math.tanh((zP - zOf) / 1.45);
         a1Regime = "BUY_DIV";
-      } else if (Math.abs(zP) >= 0.35 && Math.abs(zOf) >= 0.25 && zP * zOf > 0) {
-        a1 = 0.68 * Math.tanh((zP + zOf) / 2.2);
+      } else if (Math.abs(zP) >= 0.25 && Math.abs(zOf) >= 0.2 && zP * zOf > 0) {
+        a1 = 0.78 * Math.tanh((zP + zOf) / 1.9);
         a1Regime = zP > 0 ? "BULL_FLOW" : "BEAR_FLOW";
       }
     }
 
-    const sv = Math.max(0, t - 7);
+    // Fast 5-bar eVWAP + immediate OFI acceleration with anti-chasing exhaustion dampening
+    const sv = Math.max(0, t - 4);
     let numEv = 0;
     let denEv = 0;
     for (let j = sv; j <= t; j++) {
@@ -418,14 +447,20 @@ export function compute4AlphasAndBt(
     }
     const evwap8 = numEv / Math.max(denEv, 1e-12);
     const op = t >= 1 ? ofi[t - 1] : ofi[t];
-    const a2 = Math.tanh(0.8 * ((c[t] - evwap8) / atr14[t]) + 1.85 * (0.65 * ofi[t] + 0.35 * op));
+    const ofiAccel = ofi[t] - op;
+    const distAtr = (c[t] - evwap8) / atr8[t];
+    const rawA2 = Math.tanh(0.75 * distAtr + 1.85 * (0.72 * ofi[t] + 0.28 * op) + 0.45 * ofiAccel);
+    const stretch = Math.abs(distAtr);
+    const exhaustDamp = stretch > 2.2 ? Math.max(0.35, 1 - 0.25 * (stretch - 2.2)) : 1.0;
+    const a2 = rawA2 * exhaustDamp;
 
+    // Fast 6-triplet causal Weighted Permutation Entropy (reacts ~2x faster to breakouts)
     let wpe = 1;
     let sotd = 0;
     let a3 = 0;
-    if (t >= 11) {
+    if (t >= 7) {
       const wts = [0, 0, 0, 0, 0, 0];
-      for (let k = t - 9; k <= t; k++) {
+      for (let k = t - 5; k <= t; k++) {
         const v0 = logC[k - 2];
         const v1 = logC[k - 1];
         const v2 = logC[k];
@@ -447,7 +482,7 @@ export function compute4AlphasAndBt(
         for (const p of probs) if (p > 0) ent -= p * Math.log(p);
         wpe = ent / ln6;
         sotd = probs[0] + 0.3 * probs[1] - (probs[5] + 0.3 * probs[4]);
-        a3 = Math.max(0, Math.min(1, (0.84 - wpe) / 0.34)) * Math.tanh(2.8 * sotd);
+        a3 = Math.max(0, Math.min(1, (0.88 - wpe) / 0.36)) * Math.tanh(2.9 * sotd);
       }
     }
 
@@ -455,16 +490,16 @@ export function compute4AlphasAndBt(
     const clvT = rng > 1e-12 ? (2 * b.c - b.h - b.l) / rng : 0;
     const wLo = rng > 1e-12 ? (Math.min(b.o, b.c) - b.l) / rng : 0;
     const wHi = rng > 1e-12 ? (b.h - Math.max(b.o, b.c)) / rng : 0;
-    const sD = Math.max(0, t - 17);
-    const { imb: vImb, dom } = build34Vbp(bars, sD, t, atr14[t], c[t]);
+    const sD = Math.max(0, t - 11);
+    const { imb: vImb, dom } = build34Vbp(bars, sD, t, atr8[t], c[t], 34, 0.85);
     if (computeDom && t === n - 1) lastDom = dom;
-    const a4 = Math.tanh(1.1 * clvT + 0.9 * (wLo - wHi) + 0.85 * vImb);
+    const a4 = Math.tanh(1.15 * clvT + 0.85 * (wLo - wHi) + 0.85 * vImb);
 
-    const bias = 100 * (0.38 * a1 + 0.24 * a2 + 0.2 * a3 + 0.18 * a4);
+    const bias = 100 * (0.4 * a1 + 0.25 * a2 + 0.2 * a3 + 0.15 * a4);
     let signal: "BUY" | "SELL" | "HOLD" = "HOLD";
-    if (chopGate && wpe >= 0.84) signal = "HOLD";
-    else if (bias >= 22) signal = "BUY";
-    else if (bias <= -22) signal = "SELL";
+    if (wpe >= wpeGate) signal = "HOLD";
+    else if (bias >= 17) signal = "BUY";
+    else if (bias <= -17) signal = "SELL";
 
     scored[t] = {
       ...b,
@@ -480,12 +515,18 @@ export function compute4AlphasAndBt(
       a4,
       bias,
       signal,
+      pos: 0,
+      execAction: null,
+      execPrice: null,
       equity: 1,
     };
   }
 
-  // Strictly Causal t+1 Open Execution Backtester with Chandelier ATR Trailing Stop
-  let pos = 0;
+  // Strictly Causal t+1 Open Execution Backtester:
+  // - Hysteresis momentum-decay exit (flattens before full reversal)
+  // - 1-bar post-stop cooldown (prevents immediate re-entry whipsaw)
+  // - Two-stage profit-locking Chandelier ATR trailing stop (1.8x initial -> 1.15x in profit)
+  let pos: -1 | 0 | 1 = 0;
   let ent = 0;
   let stp = 0;
   let pk = 0;
@@ -494,8 +535,9 @@ export function compute4AlphasAndBt(
   let maxEq = 1;
   let minDd = 0;
   let fillsOk = true;
+  let cooldownLong = 0;
+  let cooldownShort = 0;
   const trades: number[] = [];
-  const cmult = 2.2;
 
   const sf = (i: number) =>
     (feeBps + 0.5 * bars[i].spreadBps + (0.015 * 10000 * (bars[i].h - bars[i].l)) / Math.max(bars[i].o, 1e-9)) /
@@ -505,24 +547,56 @@ export function compute4AlphasAndBt(
     const b = bars[t];
     if (!(b.l - 1e-6 <= b.o && b.o <= b.h + 1e-6)) fillsOk = false;
     const prevSig = scored[t - 1].signal;
-    const des = prevSig === "BUY" ? 1 : prevSig === "SELL" ? -1 : pos;
+    const prevBias = scored[t - 1].bias;
+    const prevAtr = atr8[t - 1];
+
+    let des: -1 | 0 | 1 = pos;
+    if (prevSig === "BUY") {
+      des = pos === 0 && cooldownLong > 0 ? 0 : 1;
+    } else if (prevSig === "SELL") {
+      des = pos === 0 && cooldownShort > 0 ? 0 : -1;
+    } else if (pos === 1 && prevBias <= -4) {
+      des = 0;
+    } else if (pos === -1 && prevBias >= 4) {
+      des = 0;
+    }
+
+    if (cooldownLong > 0) cooldownLong--;
+    if (cooldownShort > 0) cooldownShort--;
+
+    let execAction: ExecAction = null;
+    let execPrice: number | null = null;
+
     if (des !== pos) {
       const s = sf(t);
+      const wasPos = pos;
       if (pos !== 0) {
         const ex = pos === 1 ? b.o * (1 - s) : b.o * (1 + s);
         const r = pos * (ex / ent - 1);
         eq *= 1 + r;
         trades.push(r);
         pos = 0;
+        execAction = "EXIT_DECAY";
+        execPrice = b.o;
       }
       if (des !== 0) {
         pos = des;
         ent = pos === 1 ? b.o * (1 + s) : b.o * (1 - s);
         pk = b.o;
         tr = b.o;
-        stp = pos === 1 ? pk - cmult * scored[t - 1].atr14 : tr + cmult * scored[t - 1].atr14;
+        stp = pos === 1 ? pk - 1.8 * prevAtr : tr + 1.8 * prevAtr;
+        execAction =
+          wasPos !== 0
+            ? pos === 1
+              ? "FLIP_LONG"
+              : "FLIP_SHORT"
+            : pos === 1
+            ? "ENTRY_LONG"
+            : "ENTRY_SHORT";
+        execPrice = b.o;
       }
     }
+
     if (pos === 1) {
       if (b.l <= stp) {
         const rx = Math.min(b.o, stp);
@@ -531,9 +605,14 @@ export function compute4AlphasAndBt(
         eq *= 1 + r;
         trades.push(r);
         pos = 0;
+        cooldownLong = 1;
+        execAction = "EXIT_STOP";
+        execPrice = rx;
       } else {
         pk = Math.max(pk, b.h);
-        stp = Math.max(stp, pk - cmult * scored[t - 1].atr14);
+        const inProfit = pk - ent >= 1.0 * prevAtr;
+        const trailMult = inProfit ? 1.15 : 1.8;
+        stp = Math.max(stp, pk - trailMult * prevAtr);
       }
     } else if (pos === -1) {
       if (b.h >= stp) {
@@ -543,12 +622,21 @@ export function compute4AlphasAndBt(
         eq *= 1 + r;
         trades.push(r);
         pos = 0;
+        cooldownShort = 1;
+        execAction = "EXIT_STOP";
+        execPrice = rx;
       } else {
         tr = Math.min(tr, b.l);
-        stp = Math.min(stp, tr + cmult * scored[t - 1].atr14);
+        const inProfit = ent - tr >= 1.0 * prevAtr;
+        const trailMult = inProfit ? 1.15 : 1.8;
+        stp = Math.min(stp, tr + trailMult * prevAtr);
       }
     }
+
     const curEq = pos !== 0 ? eq * (1 + pos * (b.c / ent - 1)) : eq;
+    scored[t].pos = pos;
+    scored[t].execAction = execAction;
+    scored[t].execPrice = execPrice;
     scored[t].equity = curEq;
     if (curEq > maxEq) maxEq = curEq;
     const dd = curEq / maxEq - 1;
@@ -598,6 +686,7 @@ export function evaluateHorizonWith7LayerAudit(
       wpe: 1,
       a4: 0,
       retPct: 0,
+      windowRetPct: 0,
       ddPct: 0,
       nTrades: 0,
       winPct: 0,
@@ -668,6 +757,11 @@ export function evaluateHorizonWith7LayerAudit(
   const last = scored[scored.length - 1];
   const passAll = hyg.ok && trOk && coOk && exOk;
 
+  const winSlice = scored.slice(-55);
+  const winStartEq = winSlice.length > 0 ? winSlice[0].equity : 1;
+  const winEndEq = winSlice.length > 0 ? winSlice[winSlice.length - 1].equity : 1;
+  const windowRetPct = winStartEq > 0 ? 100 * (winEndEq / winStartEq - 1) : 0;
+
   return {
     horizon,
     tier,
@@ -682,6 +776,7 @@ export function evaluateHorizonWith7LayerAudit(
     wpe: last ? Number(last.wpe.toFixed(3)) : 1,
     a4: last ? Number(last.a4.toFixed(2)) : 0,
     retPct: Number(stats.retPct.toFixed(2)),
+    windowRetPct: Number(windowRetPct.toFixed(2)),
     ddPct: Number(stats.ddPct.toFixed(2)),
     nTrades: stats.nTrades,
     winPct: Number(stats.winPct.toFixed(1)),
@@ -690,7 +785,7 @@ export function evaluateHorizonWith7LayerAudit(
     corrupt35x: coOk ? `PASS (${coDiff.toExponential(1)})` : `FAIL (${coDiff.toExponential(1)})`,
     execLag: exOk ? "PASS" : "FAIL",
     passAll,
-    candles: scored.slice(-55).map((b) => ({
+    candles: winSlice.map((b) => ({
       ts: b.ts,
       o: b.o,
       h: b.h,
@@ -698,6 +793,9 @@ export function evaluateHorizonWith7LayerAudit(
       c: b.c,
       evwap8: b.evwap8,
       signal: b.signal,
+      pos: b.pos,
+      execAction: b.execAction,
+      execPrice: b.execPrice,
     })),
     vbpDom: includeDom ? vbpDom : undefined,
   };
