@@ -460,7 +460,7 @@ export function LiveTerminal() {
                   ? `${data.confluence.buy}B / ${data.confluence.sell}S / ${data.confluence.hold}H`
                   : "—"
               }
-              sub="±17 Bias Gate · Universal WPE Guard"
+              sub="EMA8/21 Trend · Edge/Cost + ER Gate"
               accent={
                 data && data.confluence.buy > data.confluence.sell
                   ? "text-emerald-400"
@@ -554,7 +554,7 @@ export function LiveTerminal() {
               <span>8-TIMEFRAME EVENT-CLOCK 4-ALPHA MATRIX ({activeAsset.symbol})</span>
             </div>
             <span className="font-mono-tech text-[10px] text-[#64748b]">
-              α1 Fast CVD/Impulse (40%) · α2 EVWAP5+OFI Accel (25%) · α3 Fast WPE-6 (20%) · α4 VBP DOM (15%)
+              α1 Impulse/CVD (35%) · α2 EVWAP5+OFI (22%) · α3 WPE-6 (18%) · α4 VBP (10%) · Trend (15%) · Edge/Cost + Kaufman ER Gate
             </span>
           </div>
 

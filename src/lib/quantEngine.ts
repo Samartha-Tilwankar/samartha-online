@@ -133,6 +133,18 @@ function median(arr: number[]): number {
   return s.length % 2 === 0 ? 0.5 * (s[mid - 1] + s[mid]) : s[mid];
 }
 
+export function computeEma(vals: number[], period: number): number[] {
+  const n = vals.length;
+  const out = new Array<number>(n);
+  if (n === 0) return out;
+  const k = 2 / (period + 1);
+  out[0] = vals[0];
+  for (let i = 1; i < n; i++) {
+    out[i] = vals[i] * k + out[i - 1] * (1 - k);
+  }
+  return out;
+}
+
 export function computeWilderAtr(
   h: number[],
   l: number[],
@@ -388,6 +400,8 @@ export function compute4AlphasAndBt(
   const c = bars.map((b) => b.c);
   const atr8 = computeWilderAtr(h, l, c, 8);
   const atr14 = computeWilderAtr(h, l, c, 14);
+  const emaFast = computeEma(c, 8);
+  const emaSlow = computeEma(c, 21);
   const ofi = bars.map((b) => Math.max(-1, Math.min(1, b.delta / Math.max(b.qvol, 1e-12))));
   const cvd = new Array<number>(n);
   let cum = 0;
@@ -398,7 +412,9 @@ export function compute4AlphasAndBt(
   const logC = c.map((x) => Math.log(Math.max(x, 1e-12)));
   const kOf = 0.13;
   const ln6 = Math.log(6);
-  const wpeGate = hLabel === "30S-EQ" || hLabel === "1M-EQ" ? 0.83 : 0.87;
+  const isMicro = hLabel === "30S-EQ" || hLabel === "1M-EQ" || hLabel === "5M-EQ";
+  const wpeGate = 0.82;
+  const rtCostBase = (2 * feeBps + (bars[0]?.spreadBps ?? 1.2)) / 10000;
 
   const scored: ScoredBar[] = new Array(n);
   let lastDom: VbpBucket[] = [];
@@ -435,7 +451,7 @@ export function compute4AlphasAndBt(
       }
     }
 
-    // Fast 5-bar eVWAP + immediate OFI acceleration with anti-chasing exhaustion dampening
+    // Fast 5-bar eVWAP + immediate OFI acceleration
     const sv = Math.max(0, t - 4);
     let numEv = 0;
     let denEv = 0;
@@ -449,12 +465,9 @@ export function compute4AlphasAndBt(
     const op = t >= 1 ? ofi[t - 1] : ofi[t];
     const ofiAccel = ofi[t] - op;
     const distAtr = (c[t] - evwap8) / atr8[t];
-    const rawA2 = Math.tanh(0.75 * distAtr + 1.85 * (0.72 * ofi[t] + 0.28 * op) + 0.45 * ofiAccel);
-    const stretch = Math.abs(distAtr);
-    const exhaustDamp = stretch > 2.2 ? Math.max(0.35, 1 - 0.25 * (stretch - 2.2)) : 1.0;
-    const a2 = rawA2 * exhaustDamp;
+    const a2 = Math.tanh(0.75 * distAtr + 1.85 * (0.72 * ofi[t] + 0.28 * op) + 0.45 * ofiAccel);
 
-    // Fast 6-triplet causal Weighted Permutation Entropy (reacts ~2x faster to breakouts)
+    // Fast 6-triplet causal Weighted Permutation Entropy
     let wpe = 1;
     let sotd = 0;
     let a3 = 0;
@@ -486,6 +499,14 @@ export function compute4AlphasAndBt(
       }
     }
 
+    // Causal 10-bar Kaufman Efficiency Ratio (filters out sideways chop)
+    let er = 0;
+    if (t >= 10) {
+      let path = 0;
+      for (let k = t - 9; k <= t; k++) path += Math.abs(c[k] - c[k - 1]);
+      er = path > 1e-12 ? Math.abs(c[t] - c[t - 10]) / path : 0;
+    }
+
     const rng = b.h - b.l;
     const clvT = rng > 1e-12 ? (2 * b.c - b.h - b.l) / rng : 0;
     const wLo = rng > 1e-12 ? (Math.min(b.o, b.c) - b.l) / rng : 0;
@@ -495,11 +516,27 @@ export function compute4AlphasAndBt(
     if (computeDom && t === n - 1) lastDom = dom;
     const a4 = Math.tanh(1.15 * clvT + 0.85 * (wLo - wHi) + 0.85 * vImb);
 
-    const bias = 100 * (0.4 * a1 + 0.25 * a2 + 0.2 * a3 + 0.15 * a4);
+    // Causal structural trend slope (EMA8 vs EMA21) prevents counter-trend dead-cat bounce losses
+    const trendScore = Math.tanh((emaFast[t] - emaSlow[t]) / Math.max(0.9 * atr14[t], 1e-9));
+    const bias = 100 * (0.35 * a1 + 0.22 * a2 + 0.18 * a3 + 0.1 * a4 + 0.15 * trendScore);
+
+    // Causal Edge-over-Cost Gate + Kaufman ER + Trend Alignment + Anti-Chasing Pullback Entry
+    const atrPct = atr14[t] / Math.max(c[t], 1e-9);
+    const edgeOk = atrPct >= (isMicro ? 4.5 : 3.5) * rtCostBase;
+    const erOk = er >= (isMicro ? 0.34 : 0.26);
+    const trendUp = emaFast[t] > emaSlow[t] && c[t] > emaSlow[t];
+    const trendDn = emaFast[t] < emaSlow[t] && c[t] < emaSlow[t];
+
     let signal: "BUY" | "SELL" | "HOLD" = "HOLD";
-    if (wpe >= wpeGate) signal = "HOLD";
-    else if (bias >= 17) signal = "BUY";
-    else if (bias <= -17) signal = "SELL";
+    if (edgeOk && erOk && wpe < wpeGate) {
+      if (isMicro) {
+        if (trendUp && bias >= 22 && ofi[t] > 0.15 && distAtr <= 0.85) signal = "BUY";
+        else if (trendDn && bias <= -22 && ofi[t] < -0.15 && distAtr >= -0.85) signal = "SELL";
+      } else {
+        if (trendUp && bias >= 18 && distAtr <= 1.6) signal = "BUY";
+        else if (trendDn && bias <= -18 && distAtr >= -1.6) signal = "SELL";
+      }
+    }
 
     scored[t] = {
       ...b,
@@ -523,9 +560,9 @@ export function compute4AlphasAndBt(
   }
 
   // Strictly Causal t+1 Open Execution Backtester:
-  // - Hysteresis momentum-decay exit (flattens before full reversal)
-  // - 1-bar post-stop cooldown (prevents immediate re-entry whipsaw)
-  // - Two-stage profit-locking Chandelier ATR trailing stop (1.8x initial -> 1.15x in profit)
+  // - Trend-structure exit (flattens only on EMA8 break + bias reversal, letting winners run)
+  // - 2-bar post-stop cooldown (eliminates wick re-entry whipsaws)
+  // - Two-stage profit-locking Chandelier ATR(14) trailing stop (2.5x initial -> 1.6x in profit)
   let pos: -1 | 0 | 1 = 0;
   let ent = 0;
   let stp = 0;
@@ -548,16 +585,16 @@ export function compute4AlphasAndBt(
     if (!(b.l - 1e-6 <= b.o && b.o <= b.h + 1e-6)) fillsOk = false;
     const prevSig = scored[t - 1].signal;
     const prevBias = scored[t - 1].bias;
-    const prevAtr = atr8[t - 1];
+    const prevAtr = atr14[t - 1];
 
     let des: -1 | 0 | 1 = pos;
     if (prevSig === "BUY") {
       des = pos === 0 && cooldownLong > 0 ? 0 : 1;
     } else if (prevSig === "SELL") {
       des = pos === 0 && cooldownShort > 0 ? 0 : -1;
-    } else if (pos === 1 && prevBias <= -4) {
+    } else if (pos === 1 && c[t - 1] < emaFast[t - 1] && prevBias <= -10) {
       des = 0;
-    } else if (pos === -1 && prevBias >= 4) {
+    } else if (pos === -1 && c[t - 1] > emaFast[t - 1] && prevBias >= 10) {
       des = 0;
     }
 
@@ -584,7 +621,7 @@ export function compute4AlphasAndBt(
         ent = pos === 1 ? b.o * (1 + s) : b.o * (1 - s);
         pk = b.o;
         tr = b.o;
-        stp = pos === 1 ? pk - 1.8 * prevAtr : tr + 1.8 * prevAtr;
+        stp = pos === 1 ? pk - 2.5 * prevAtr : tr + 2.5 * prevAtr;
         execAction =
           wasPos !== 0
             ? pos === 1
@@ -605,13 +642,13 @@ export function compute4AlphasAndBt(
         eq *= 1 + r;
         trades.push(r);
         pos = 0;
-        cooldownLong = 1;
+        cooldownLong = 2;
         execAction = "EXIT_STOP";
         execPrice = rx;
       } else {
         pk = Math.max(pk, b.h);
-        const inProfit = pk - ent >= 1.0 * prevAtr;
-        const trailMult = inProfit ? 1.15 : 1.8;
+        const inProfit = pk - ent >= 2.0 * prevAtr;
+        const trailMult = inProfit ? 1.6 : 2.5;
         stp = Math.max(stp, pk - trailMult * prevAtr);
       }
     } else if (pos === -1) {
@@ -622,13 +659,13 @@ export function compute4AlphasAndBt(
         eq *= 1 + r;
         trades.push(r);
         pos = 0;
-        cooldownShort = 1;
+        cooldownShort = 2;
         execAction = "EXIT_STOP";
         execPrice = rx;
       } else {
         tr = Math.min(tr, b.l);
-        const inProfit = ent - tr >= 1.0 * prevAtr;
-        const trailMult = inProfit ? 1.15 : 1.8;
+        const inProfit = ent - tr >= 2.0 * prevAtr;
+        const trailMult = inProfit ? 1.6 : 2.5;
         stp = Math.min(stp, tr + trailMult * prevAtr);
       }
     }
