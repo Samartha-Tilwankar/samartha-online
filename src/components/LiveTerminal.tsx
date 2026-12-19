@@ -318,9 +318,16 @@ export function LiveTerminal() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#1f2937] bg-[#0f141d] px-2.5 py-1 font-mono-tech text-[11px] text-[#94a3b8] transition-colors hover:border-[#34d399]/50 hover:text-white"
+              className="inline-flex items-center gap-2 rounded-md border border-[#1f2937] bg-[#0f141d] px-2.5 py-1 font-mono-tech text-[11px] text-[#94a3b8] transition-colors hover:border-[#34d399]/50 hover:text-white"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
+              <img
+                src="/logo.png"
+                alt="samartha.online logo"
+                width={18}
+                height={18}
+                className="h-[18px] w-[18px] rounded object-cover"
+              />
               samartha.online
             </Link>
             <div className="flex items-center gap-2">

@@ -1,32 +1,32 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #faf9f6;
+  --bg: #f8f9fb;
   --surface: #ffffff;
-  --surface-subtle: #f3f1ec;
-  --ink: #111315;
-  --ink-secondary: #4a5058;
-  --ink-muted: #767d87;
-  --border: #e4e2dc;
-  --border-strong: #cbc8be;
-  --accent: #0c7a56;
-  --accent-soft: rgba(12, 122, 86, 0.08);
-  --accent-secondary: #1d4ed8;
-  --danger: #b91c1c;
+  --surface-subtle: #f1f4f8;
+  --ink: #0f172a;
+  --ink-secondary: #475569;
+  --ink-muted: #64748b;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --accent: #059669;
+  --accent-soft: rgba(5, 150, 105, 0.1);
+  --accent-secondary: #2563eb;
+  --danger: #dc2626;
 }
 
 .dark {
-  --bg: #0a0c0f;
-  --surface: #111419;
-  --surface-subtle: #161a21;
-  --ink: #eef0f4;
-  --ink-secondary: #a2aab6;
-  --ink-muted: #6e7785;
-  --border: #202630;
-  --border-strong: #313a47;
-  --accent: #34d399;
-  --accent-soft: rgba(52, 211, 153, 0.1);
-  --accent-secondary: #60a5fa;
+  --bg: #070a11;
+  --surface: #0e131f;
+  --surface-subtle: #141b2b;
+  --ink: #f1f5f9;
+  --ink-secondary: #94a3b8;
+  --ink-muted: #64748b;
+  --border: #1e293b;
+  --border-strong: #334155;
+  --accent: #10b981;
+  --accent-soft: rgba(16, 185, 129, 0.12);
+  --accent-secondary: #38bdf8;
   --danger: #f87171;
 }
 
@@ -45,6 +45,14 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  .dark body {
+    background-image:
+      radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.11), transparent 36%),
+      radial-gradient(circle at 88% 8%, rgba(56, 189, 248, 0.08), transparent 34%),
+      radial-gradient(circle at 50% 60%, rgba(139, 92, 246, 0.04), transparent 50%);
+    background-attachment: fixed;
+  }
+
   ::selection {
     background-color: var(--accent-soft);
     color: var(--accent);
@@ -59,13 +67,19 @@
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Subtle engineering dot-grid background for interactive canvas cards */
 .bg-quant-grid {
   background-image: radial-gradient(var(--border-strong) 0.75px, transparent 0.75px);
   background-size: 18px 18px;
 }
 
-/* Clean custom scrollbars */
+.card-lift {
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+.card-lift:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -78,15 +92,15 @@
   border-radius: 9999px;
 }
 
-/* Print-friendly ATS-clean resume mode */
 @media print {
   @page {
-    margin: 0.55in;
-    size: letter;
+    margin: 0.45in;
+    size: A4;
   }
 
   body {
     background: #ffffff !important;
+    background-image: none !important;
     color: #000000 !important;
     font-size: 10pt !important;
   }
@@ -97,10 +111,5 @@
 
   .print-only {
     display: block !important;
-  }
-
-  .print-break-avoid {
-    break-inside: avoid;
-    page-break-inside: avoid;
   }
 }

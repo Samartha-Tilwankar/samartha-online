@@ -4,47 +4,93 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
+  ArrowRight,
   ArrowUpRight,
+  Award,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronUp,
   Command,
   Copy,
+  Cpu,
+  ExternalLink,
   FileText,
   Github,
-  Linkedin,
+  GraduationCap,
+  Layers,
   Mail,
   Moon,
-  Printer,
+  ShieldCheck,
+  Sparkles,
   Sun,
   Terminal,
+  Trophy,
 } from "lucide-react";
-import { PROFILE, type ProjectItem, type ResearchNote } from "@/data/profile";
+import {
+  PROFILE,
+  type CertificateItem,
+  type ProjectItem,
+  type ResearchNote,
+} from "@/data/profile";
 import { StochasticCanvas } from "./StochasticCanvas";
 import { CommandPalette } from "./CommandPalette";
 import { NoteModal } from "./NoteModal";
 
 const NAV_ITEMS = [
   { id: "overview", num: "01", label: "Overview" },
-  { id: "experience", num: "02", label: "Experience" },
-  { id: "projects", num: "03", label: "Projects" },
-  { id: "notes", num: "04", label: "Research Notes" },
-  { id: "education", num: "05", label: "Education & Stack" },
-  { id: "beyond", num: "06", label: "Beyond Quant" },
+  { id: "terminal-showcase", num: "02", label: "Live Terminal" },
+  { id: "projects", num: "03", label: "Projects & GitHub" },
+  { id: "certificates", num: "04", label: "Certificates (6)" },
+  { id: "resume-section", num: "05", label: "Resume & Academic" },
+  { id: "notes", num: "06", label: "Research Notes" },
+  { id: "beyond", num: "07", label: "Beyond Quant" },
 ];
 
 const PROJECT_CATEGORIES = [
   "All",
+  "Live Terminal",
   "Quant / Alpha",
   "Low-Latency Systems",
   "ML / Math",
 ] as const;
 
+const CERT_CATEGORIES = [
+  "All",
+  "Quant & Trading",
+  "Statistics & Math",
+  "Deep Learning & LLMs",
+] as const;
+
+function issuerAccent(issuer: CertificateItem["issuerShort"]): {
+  badge: string;
+  dot: string;
+} {
+  if (issuer === "Google Cloud × NYIF") {
+    return {
+      badge: "border-emerald-500/35 bg-emerald-500/10 text-emerald-400",
+      dot: "bg-emerald-400",
+    };
+  }
+  if (issuer === "Johns Hopkins University") {
+    return {
+      badge: "border-sky-500/35 bg-sky-500/10 text-sky-400",
+      dot: "bg-sky-400",
+    };
+  }
+  return {
+    badge: "border-violet-500/35 bg-violet-500/10 text-violet-400",
+    dot: "bg-violet-400",
+  };
+}
+
 export function PortfolioShell() {
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(true);
   const [activeSection, setActiveSection] = useState("overview");
   const [selectedCategory, setSelectedCategory] =
     useState<(typeof PROJECT_CATEGORIES)[number]>("All");
+  const [selectedCertCat, setSelectedCertCat] =
+    useState<(typeof CERT_CATEGORIES)[number]>("All");
   const [expandedProject, setExpandedProject] = useState<string | null>(
     PROFILE.projects[0]?.id ?? null
   );
@@ -53,12 +99,10 @@ export function PortfolioShell() {
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [istTime, setIstTime] = useState<string>("");
 
-  // Sync theme state on mount
   useEffect(() => {
     setIsDark(document.documentElement.classList.contains("dark"));
   }, []);
 
-  // Live IST clock (client-only to avoid hydration mismatch)
   useEffect(() => {
     const updateClock = () => {
       try {
@@ -79,7 +123,6 @@ export function PortfolioShell() {
     return () => clearInterval(timer);
   }, []);
 
-  // Scroll spy for left navigation rail
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -117,16 +160,11 @@ export function PortfolioShell() {
     } catch {}
   };
 
-  const triggerPrint = () => {
-    window.print();
-  };
-
   const jumpTo = (id: string) => {
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // Global keyboard shortcuts: Cmd/Ctrl+K, T (theme), P (print)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -157,420 +195,533 @@ export function PortfolioShell() {
       ? PROFILE.projects
       : PROFILE.projects.filter((p) => p.category === selectedCategory);
 
+  const filteredCerts: CertificateItem[] =
+    selectedCertCat === "All"
+      ? PROFILE.certificates
+      : PROFILE.certificates.filter((c) => c.category === selectedCertCat);
+
   return (
-    <>
-      {/* ================================================================
-          SCREEN EXPERIENCE (Hidden in Print Mode)
-      ================================================================ */}
-      <div className="no-print min-h-screen">
-        {/* Top Utility Strip */}
-        <header
-          className="sticky top-0 z-30 border-b backdrop-blur-md"
-          style={{
-            borderColor: "var(--border)",
-            backgroundColor: "color-mix(in srgb, var(--bg) 86%, transparent)",
-          }}
-        >
-          <div className="mx-auto flex h-12 max-w-[1200px] items-center justify-between px-5 sm:px-8">
-            <div className="flex items-center gap-3">
-              <a
-                href="#overview"
-                className="flex items-center gap-2 font-mono-tech text-xs font-medium tracking-tight"
+    <div className="min-h-screen">
+      {/* Sticky Top Utility Bar */}
+      <header
+        className="sticky top-0 z-30 border-b backdrop-blur-md"
+        style={{
+          borderColor: "var(--border)",
+          backgroundColor: "color-mix(in srgb, var(--bg) 84%, transparent)",
+        }}
+      >
+        <div className="mx-auto flex h-14 max-w-[1220px] items-center justify-between px-4 sm:px-8">
+          <div className="flex items-center gap-3">
+            <a
+              href="#overview"
+              className="flex items-center gap-2.5 font-mono-tech text-xs font-semibold tracking-tight"
+              style={{ color: "var(--ink)" }}
+            >
+              <img
+                src="/logo.png"
+                alt="samartha.online logo"
+                width={28}
+                height={28}
+                className="h-7 w-7 rounded-lg border object-cover shadow-sm"
+                style={{ borderColor: "var(--border-strong)" }}
+              />
+              <span>{PROFILE.domain}</span>
+            </a>
+            <span
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono-tech text-[10px]"
+              style={{
+                borderColor: "var(--border)",
+                color: "var(--ink-muted)",
+              }}
+            >
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              {istTime || "IST"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href="/terminal"
+              className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono-tech text-[11px] font-semibold transition hover:opacity-90"
+              style={{
+                borderColor: "var(--accent)",
+                backgroundColor: "var(--accent-soft)",
+                color: "var(--accent)",
+              }}
+            >
+              <Activity className="h-3.5 w-3.5" />
+              <span>Live Terminal</span>
+            </Link>
+
+            <Link
+              href="/resume"
+              className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono-tech text-[11px] font-semibold transition hover:bg-[var(--surface-subtle)]"
+              style={{
+                borderColor: "var(--border-strong)",
+                color: "var(--ink)",
+              }}
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span>Resume</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="hidden md:inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono-tech text-[11px] transition hover:bg-[var(--surface-subtle)]"
+              style={{
+                borderColor: "var(--border)",
+                color: "var(--ink-secondary)",
+              }}
+              aria-label="Open command palette"
+            >
+              <Command className="h-3 w-3" />
+              <span>K</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition hover:bg-[var(--surface-subtle)]"
+              style={{
+                borderColor: "var(--border)",
+                color: "var(--ink-secondary)",
+              }}
+              aria-label="Toggle color theme"
+            >
+              {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Two-Column Architectural Layout */}
+      <div className="mx-auto grid max-w-[1220px] grid-cols-1 gap-10 px-4 py-8 sm:px-8 lg:grid-cols-[235px_minmax(0,1fr)] lg:gap-12 lg:py-12">
+        {/* Left Sticky Navigation Rail */}
+        <aside className="hidden lg:block">
+          <div className="sticky top-22 space-y-6">
+            <div>
+              <div
+                className="font-serif-display text-3xl leading-none tracking-tight"
                 style={{ color: "var(--ink)" }}
               >
-                <span
-                  className="inline-block h-2 w-2 rounded-full"
-                  style={{ backgroundColor: "var(--accent)" }}
-                />
-                {PROFILE.domain}
-              </a>
-              <span
-                className="hidden sm:inline-block font-mono-tech text-[11px]"
+                {PROFILE.fullName}
+              </div>
+              <div
+                className="mt-2 font-mono-tech text-[11px] leading-relaxed"
                 style={{ color: "var(--ink-muted)" }}
               >
-                / {istTime || "IST"}
-              </span>
+                NIT Trichy · B.Tech &apos;27
+                <br />
+                Quant Research &amp; Systems
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <nav aria-label="Section navigation" className="space-y-1">
+              {NAV_ITEMS.map((item) => {
+                const active = activeSection === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => jumpTo(item.id)}
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-all"
+                    style={{
+                      backgroundColor: active ? "var(--accent-soft)" : "transparent",
+                      color: active ? "var(--accent)" : "var(--ink-secondary)",
+                      fontWeight: active ? 600 : 500,
+                    }}
+                  >
+                    <span className="font-mono-tech text-[10px] opacity-70">{item.num}</span>
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Quick Links */}
+            <div
+              className="space-y-2 border-t pt-4 font-mono-tech text-[11px]"
+              style={{ borderColor: "var(--border)" }}
+            >
               <Link
                 href="/terminal"
-                className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono-tech text-[11px] font-medium transition-colors hover:opacity-85"
+                className="flex items-center justify-between rounded-lg px-2 py-1.5 transition hover:bg-[var(--surface-subtle)]"
+                style={{ color: "var(--accent)" }}
+              >
+                <span className="inline-flex items-center gap-2 font-semibold">
+                  <Terminal className="h-3.5 w-3.5" />
+                  24/7 Quant Terminal
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/resume"
+                className="flex items-center justify-between rounded-lg px-2 py-1.5 transition hover:bg-[var(--surface-subtle)]"
+                style={{ color: "var(--ink-secondary)" }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <FileText className="h-3.5 w-3.5" />
+                  NIT Trichy Resume
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+              <a
+                href={PROFILE.links.github}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-between rounded-lg px-2 py-1.5 transition hover:bg-[var(--surface-subtle)]"
+                style={{ color: "var(--ink-secondary)" }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Github className="h-3.5 w-3.5" />
+                  GitHub Repos
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+              <button
+                type="button"
+                onClick={copyEmail}
+                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 transition hover:bg-[var(--surface-subtle)]"
+                style={{ color: "var(--ink-secondary)" }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Mail className="h-3.5 w-3.5" />
+                  {copiedEmail ? "Copied tp@nitt.edu" : PROFILE.email}
+                </span>
+                {copiedEmail ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* Right Primary Content Stream */}
+        <main className="min-w-0 space-y-16">
+          {/* ===================== 01. HERO / OVERVIEW ===================== */}
+          <section id="overview" className="scroll-mt-20 space-y-8">
+            <div className="space-y-5">
+              <div
+                className="inline-flex flex-wrap items-center gap-2 rounded-full border px-3 py-1 font-mono-tech text-[11px]"
                 style={{
                   borderColor: "var(--accent)",
                   backgroundColor: "var(--accent-soft)",
                   color: "var(--accent)",
                 }}
               >
-                <Activity className="h-3 w-3" />
-                <span>Live Terminal</span>
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => setPaletteOpen(true)}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono-tech text-[11px] transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
-                style={{
-                  borderColor: "var(--border)",
-                  color: "var(--ink-secondary)",
-                }}
-              >
-                <Command className="h-3 w-3" />
-                <span>Jump</span>
-                <kbd
-                  className="ml-1 rounded border px-1 text-[10px]"
-                  style={{ borderColor: "var(--border)", color: "var(--ink-muted)" }}
-                >
-                  ⌘K
-                </kbd>
-              </button>
-
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono-tech text-[11px] transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
-                style={{
-                  borderColor: "var(--border)",
-                  color: "var(--ink-secondary)",
-                }}
-                title="Toggle Paper / Terminal theme (Press T)"
-              >
-                {isDark ? (
-                  <>
-                    <Sun className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Paper</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Terminal</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={triggerPrint}
-                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-mono-tech text-[11px] font-medium transition-opacity hover:opacity-85 cursor-pointer"
-                style={{
-                  backgroundColor: "var(--ink)",
-                  color: "var(--bg)",
-                }}
-              >
-                <Printer className="h-3 w-3" />
-                <span>Resume PDF</span>
-              </button>
-            </div>
-          </div>
-        </header>
-
-        {/* Main 2-Column Asymmetric Swiss Grid */}
-        <div className="mx-auto max-w-[1200px] px-5 py-10 sm:px-8 lg:py-14">
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-[290px_minmax(0,1fr)] xl:gap-16">
-            {/* LEFT STICKY RAIL */}
-            <aside className="lg:sticky lg:top-24 lg:self-start">
-              {/* Availability Badge */}
-              <div
-                className="inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono-tech text-[10px] uppercase tracking-wider"
-                style={{
-                  borderColor: "var(--border)",
-                  backgroundColor: "var(--surface)",
-                  color: "var(--accent)",
-                }}
-              >
-                <span className="relative flex h-2 w-2">
-                  <span
-                    className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60"
-                    style={{ backgroundColor: "var(--accent)" }}
-                  />
-                  <span
-                    className="relative inline-flex h-2 w-2 rounded-full"
-                    style={{ backgroundColor: "var(--accent)" }}
-                  />
-                </span>
-                {PROFILE.graduation} · Open to Internships
+                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                <span>NIT TRICHY &apos;27 · RMO QUALIFIER · 6 VERIFIED CERTS · LIVE TERMINAL</span>
               </div>
 
-              {/* Name & Identity */}
               <h1
-                className="font-serif-display mt-5 text-5xl tracking-tight sm:text-[54px] leading-[0.98]"
+                className="font-serif-display text-5xl leading-[1.03] tracking-tight sm:text-6xl"
                 style={{ color: "var(--ink)" }}
               >
-                {PROFILE.name}
+                {PROFILE.fullName}
               </h1>
 
               <p
-                className="mt-3 text-sm font-medium leading-snug"
+                className="max-w-2xl text-base leading-relaxed sm:text-lg"
                 style={{ color: "var(--ink-secondary)" }}
               >
-                {PROFILE.headline}
+                {PROFILE.subheadline}
               </p>
 
-              {/* Compact Vitals Grid */}
-              <div
-                className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border"
-                style={{
-                  borderColor: "var(--border)",
-                  backgroundColor: "var(--border)",
-                }}
-              >
-                {PROFILE.vitals.map((v) => (
-                  <div
-                    key={v.label}
-                    className="px-3 py-2.5"
-                    style={{ backgroundColor: "var(--surface)" }}
-                  >
-                    <div
-                      className="font-mono-tech text-[9px] uppercase tracking-wider"
-                      style={{ color: "var(--ink-muted)" }}
-                    >
-                      {v.label}
-                    </div>
-                    <div
-                      className="mt-0.5 text-xs font-medium leading-tight"
-                      style={{ color: "var(--ink)" }}
-                    >
-                      {v.value}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              {/* Primary Hero CTAs */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  href="/terminal"
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400"
+                >
+                  <Activity className="h-4 w-4" />
+                  Launch Live 24/7 Quant Terminal
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
 
-              {/* Scroll-Spy Index Navigation */}
-              <nav aria-label="Sections" className="mt-8 hidden lg:block">
-                <ul className="space-y-1">
-                  {NAV_ITEMS.map((item) => {
-                    const active = activeSection === item.id;
-                    return (
-                      <li key={item.id}>
-                        <a
-                          href={`#${item.id}`}
-                          className="group flex items-center justify-between rounded-md px-2.5 py-1.5 text-xs transition-colors"
-                          style={{
-                            backgroundColor: active
-                              ? "var(--surface-subtle)"
-                              : "transparent",
-                            color: active
-                              ? "var(--ink)"
-                              : "var(--ink-secondary)",
-                            fontWeight: active ? 600 : 400,
-                          }}
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <span
-                              className="font-mono-tech text-[10px]"
-                              style={{
-                                color: active
-                                  ? "var(--accent)"
-                                  : "var(--ink-muted)",
-                              }}
-                            >
-                              {item.num}
-                            </span>
-                            <span>{item.label}</span>
-                          </span>
-                          <span
-                            className="h-px transition-all"
-                            style={{
-                              width: active ? "16px" : "0px",
-                              backgroundColor: "var(--accent)",
-                            }}
-                          />
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </nav>
-
-              {/* Direct Contact & Links */}
-              <div
-                className="mt-7 border-t pt-5"
-                style={{ borderColor: "var(--border)" }}
-              >
-                <button
-                  type="button"
-                  onClick={copyEmail}
-                  className="flex w-full items-center justify-between rounded-lg border px-3 py-2 font-mono-tech text-xs transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
+                <Link
+                  href="/resume"
+                  className="inline-flex items-center gap-2 rounded-xl border px-5 py-3 text-xs font-semibold transition hover:bg-[var(--surface-subtle)]"
                   style={{
-                    borderColor: "var(--border)",
+                    borderColor: "var(--border-strong)",
                     backgroundColor: "var(--surface)",
                     color: "var(--ink)",
                   }}
                 >
-                  <span className="flex items-center gap-2 truncate">
-                    <Mail className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--accent)" }} />
-                    <span className="truncate">{PROFILE.email}</span>
-                  </span>
-                  {copiedEmail ? (
-                    <span className="flex items-center gap-1 text-[10px]" style={{ color: "var(--accent)" }}>
-                      <Check className="h-3 w-3" /> Copied
-                    </span>
-                  ) : (
-                    <Copy className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--ink-muted)" }} />
-                  )}
-                </button>
-
-                <div className="mt-3 flex items-center gap-2">
-                  <a
-                    href={PROFILE.links.github}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-medium transition-colors hover:bg-[var(--surface-subtle)]"
-                    style={{
-                      borderColor: "var(--border)",
-                      color: "var(--ink-secondary)",
-                    }}
-                  >
-                    <Github className="h-3.5 w-3.5" />
-                    GitHub
-                  </a>
-                  <a
-                    href={PROFILE.links.linkedin}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-medium transition-colors hover:bg-[var(--surface-subtle)]"
-                    style={{
-                      borderColor: "var(--border)",
-                      color: "var(--ink-secondary)",
-                    }}
-                  >
-                    <Linkedin className="h-3.5 w-3.5" />
-                    LinkedIn
-                  </a>
-                </div>
-              </div>
-            </aside>
-
-            {/* RIGHT MAIN CONTENT COLUMN */}
-            <main className="space-y-16 sm:space-y-20">
-              {/* 01 / OVERVIEW */}
-              <section id="overview" className="scroll-mt-20">
-                <SectionHeader num="01" title="Overview" meta={`AGE ${PROFILE.age} · QUANT & ENGINEERING`} />
-
-                <div className="mt-5 space-y-4">
-                  <p
-                    className="font-serif-display text-2xl sm:text-3xl leading-[1.25] tracking-tight"
-                    style={{ color: "var(--ink)" }}
-                  >
-                    Building fast systems and testing mathematical intuition against real market data.
-                  </p>
-
-                  <div className="space-y-3 text-[15px] leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
-                    {PROFILE.aboutParagraphs.map((para, i) => (
-                      <p key={i}>{para}</p>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Featured Live 24/7 Multi-Market Terminal Banner */}
-                <Link
-                  href="/terminal"
-                  className="mt-6 group flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between transition-colors hover:border-[var(--accent)]"
-                  style={{
-                    backgroundColor: "var(--surface)",
-                    borderColor: "var(--border)",
-                  }}
-                >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 font-mono-tech text-[10px] uppercase tracking-wider" style={{ color: "var(--accent)" }}>
-                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
-                      <span>LIVE 24/7 MULTI-MARKET QUANT TERMINAL</span>
-                    </div>
-                    <p className="text-sm font-medium" style={{ color: "var(--ink)" }}>
-                      Crypto 24/7 (Binance WS + Deribit GEX) · US Markets (SPY/QQQ) · India (NIFTY/SENSEX)
-                    </p>
-                    <p className="text-xs" style={{ color: "var(--ink-secondary)" }}>
-                      8-TF event-clock 4-alpha engine, live 100ms L5 orderbook, 34-bucket VBP DOM, Rough Vol HAR-RV-CJ &amp; 7-layer zero-leakage audits.
-                    </p>
-                  </div>
-                  <span
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 font-mono-tech text-xs font-medium transition-transform group-hover:translate-x-0.5"
-                    style={{
-                      backgroundColor: "var(--accent)",
-                      color: "#06110d",
-                    }}
-                  >
-                    Open Terminal
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </span>
+                  <FileText className="h-4 w-4" />
+                  NIT Trichy Resume &amp; PDF
                 </Link>
 
-                {/* Interactive Quantitative Widget */}
-                <div className="mt-5">
-                  <StochasticCanvas />
+                <a
+                  href={PROFILE.links.github}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl border px-4 py-3 text-xs font-semibold transition hover:bg-[var(--surface-subtle)]"
+                  style={{
+                    borderColor: "var(--border)",
+                    color: "var(--ink-secondary)",
+                  }}
+                >
+                  <Github className="h-4 w-4" />
+                  GitHub
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </div>
+
+            {/* 4 Key Vitals Strip */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {PROFILE.vitals.map((v) => (
+                <div
+                  key={v.label}
+                  className="card-lift rounded-xl border p-4"
+                  style={{
+                    borderColor: "var(--border)",
+                    backgroundColor: "var(--surface)",
+                  }}
+                >
+                  <div
+                    className="font-mono-tech text-[10px] uppercase tracking-wider"
+                    style={{ color: "var(--ink-muted)" }}
+                  >
+                    {v.label}
+                  </div>
+                  <div
+                    className="mt-1.5 text-sm font-bold tracking-tight"
+                    style={{ color: "var(--ink)" }}
+                  >
+                    {v.value}
+                  </div>
                 </div>
-              </section>
+              ))}
+            </div>
 
-              {/* 02 / EXPERIENCE */}
-              <section id="experience" className="scroll-mt-20">
-                <SectionHeader num="02" title="Experience" meta="WORK · RESEARCH · LEADERSHIP" />
+            {/* Interactive Stochastic Process Simulator */}
+            <div
+              className="overflow-hidden rounded-2xl border"
+              style={{
+                borderColor: "var(--border)",
+                backgroundColor: "var(--surface)",
+              }}
+            >
+              <StochasticCanvas />
+            </div>
+          </section>
 
-                <div className="mt-6 space-y-6">
-                  {PROFILE.experience.map((exp) => (
-                    <article
-                      key={exp.id}
-                      className="rounded-xl border p-5 sm:p-6 transition-colors"
+          {/* ===================== 02. LIVE QUANT TERMINAL SHOWCASE ===================== */}
+          <section id="terminal-showcase" className="scroll-mt-20">
+            <div className="relative overflow-hidden rounded-2xl border border-emerald-500/35 bg-gradient-to-br from-[#0b1724] via-[#0c1220] to-[#080d16] p-6 text-slate-100 shadow-2xl sm:p-8">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="max-w-2xl space-y-2.5">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 font-mono-tech text-[11px] font-semibold text-emerald-300">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                    FLAGSHIP LIVE SYSTEM · 24/7 PRODUCTION ENGINE
+                  </div>
+                  <h2 className="font-serif-display text-3xl text-white sm:text-4xl">
+                    Unified Multi-Market Quant Terminal
+                  </h2>
+                  <p className="text-sm leading-relaxed text-slate-300">
+                    Built and deployed live on <span className="font-mono-tech text-emerald-300">samartha.online/terminal</span>.
+                    Streams real-time <strong>Crypto 24/7</strong> (Binance 100ms L5 Order Book + Deribit Options Net GEX),
+                    <strong> US Equities &amp; Options</strong> (Alpaca + yfinance), and <strong>India NSE/BSE</strong> (NIFTY / SENSEX / Kotak Neo v3)
+                    through an 8-timeframe event-clock 4-alpha matrix with mathematical zero-lookahead verification.
+                  </p>
+                </div>
+
+                <Link
+                  href="/terminal"
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400"
+                >
+                  <Terminal className="h-4 w-4" />
+                  Open Live Terminal
+                  <ArrowUpRight className="h-4 w-4" />
+                </Link>
+              </div>
+
+              {/* Architecture Telemetry Strip */}
+              <div className="mt-6 grid gap-3 sm:grid-cols-4">
+                {[
+                  {
+                    label: "Markets Covered",
+                    val: "Crypto · US · India",
+                    sub: "Binance WS · Alpaca · Kotak Neo",
+                  },
+                  {
+                    label: "Event-Clock Matrix",
+                    val: "8 Timeframes",
+                    sub: "30S-EQ → 1D-EQ causal volume bars",
+                  },
+                  {
+                    label: "4 Orthogonal Alphas",
+                    val: "CVD · OFI · WPE · DOM",
+                    sub: "38% · 24% · 20% · 18% composite",
+                  },
+                  {
+                    label: "7-Layer Causal Audit",
+                    val: "0.000000000000",
+                    sub: "3.5x corruption & t+1 open proof",
+                  },
+                ].map((m) => (
+                  <div
+                    key={m.label}
+                    className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5"
+                  >
+                    <div className="font-mono-tech text-[10px] uppercase tracking-wider text-slate-400">
+                      {m.label}
+                    </div>
+                    <div className="mt-1 font-mono-tech text-sm font-bold text-emerald-300">
+                      {m.val}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-slate-400">{m.sub}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* ===================== 03. PROJECTS & GITHUB ===================== */}
+          <section id="projects" className="scroll-mt-20 space-y-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <div
+                  className="font-mono-tech text-[11px] uppercase tracking-widest"
+                  style={{ color: "var(--accent)" }}
+                >
+                  03 / Engineering &amp; GitHub Portfolio
+                </div>
+                <h2
+                  className="mt-1 font-serif-display text-3xl sm:text-4xl"
+                  style={{ color: "var(--ink)" }}
+                >
+                  Selected Quant &amp; Systems Projects
+                </h2>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {PROJECT_CATEGORIES.map((cat) => {
+                  const active = selectedCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setSelectedCategory(cat)}
+                      className="cursor-pointer rounded-lg border px-3 py-1.5 font-mono-tech text-[11px] transition"
                       style={{
-                        backgroundColor: "var(--surface)",
-                        borderColor: "var(--border)",
+                        borderColor: active ? "var(--accent)" : "var(--border)",
+                        backgroundColor: active ? "var(--accent-soft)" : "var(--surface)",
+                        color: active ? "var(--accent)" : "var(--ink-secondary)",
+                        fontWeight: active ? 600 : 500,
                       }}
                     >
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <div>
-                          <h3 className="text-base font-semibold tracking-tight" style={{ color: "var(--ink)" }}>
-                            {exp.role}
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {filteredProjects.map((project) => {
+                const expanded = expandedProject === project.id;
+                return (
+                  <article
+                    key={project.id}
+                    className="card-lift overflow-hidden rounded-2xl border"
+                    style={{
+                      borderColor: project.featured ? "color-mix(in srgb, var(--accent) 40%, var(--border))" : "var(--border)",
+                      backgroundColor: "var(--surface)",
+                    }}
+                  >
+                    <div className="p-5 sm:p-6">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2 font-mono-tech text-[11px]">
+                            <span
+                              className="rounded-md px-2 py-0.5 font-semibold"
+                              style={{
+                                backgroundColor: "var(--accent-soft)",
+                                color: "var(--accent)",
+                              }}
+                            >
+                              {project.category}
+                            </span>
+                            <span style={{ color: "var(--ink-muted)" }}>{project.year}</span>
+                            <span
+                              className="rounded-md border px-2 py-0.5 font-semibold"
+                              style={{
+                                borderColor: "var(--border-strong)",
+                                color: "var(--ink)",
+                              }}
+                            >
+                              {project.metric}
+                            </span>
+                          </div>
+                          <h3
+                            className="text-lg font-bold tracking-tight sm:text-xl"
+                            style={{ color: "var(--ink)" }}
+                          >
+                            {project.title}
                           </h3>
-                          <p className="mt-0.5 text-sm" style={{ color: "var(--ink-secondary)" }}>
-                            {exp.organization} ·{" "}
-                            <span style={{ color: "var(--ink-muted)" }}>{exp.location}</span>
+                          <p
+                            className="max-w-2xl text-sm leading-relaxed"
+                            style={{ color: "var(--ink-secondary)" }}
+                          >
+                            {project.tagline}
                           </p>
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <span
-                            className="rounded-md px-2 py-0.5 font-mono-tech text-[10px] uppercase tracking-wider"
+                          {project.liveUrl && (
+                            <Link
+                              href={project.liveUrl}
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 font-mono-tech text-[11px] font-bold text-slate-950 transition hover:bg-emerald-400"
+                            >
+                              <Activity className="h-3 w-3" />
+                              Live
+                            </Link>
+                          )}
+                          {project.githubUrl && (
+                            <a
+                              href={project.githubUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 font-mono-tech text-[11px] font-semibold transition hover:bg-[var(--surface-subtle)]"
+                              style={{
+                                borderColor: "var(--border-strong)",
+                                color: "var(--ink)",
+                              }}
+                            >
+                              <Github className="h-3 w-3" />
+                              Code
+                              <ArrowUpRight className="h-3 w-3" />
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setExpandedProject(expanded ? null : project.id)}
+                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition hover:bg-[var(--surface-subtle)]"
                             style={{
-                              backgroundColor: "var(--accent-soft)",
-                              color: "var(--accent)",
+                              borderColor: "var(--border)",
+                              color: "var(--ink-secondary)",
                             }}
+                            aria-label="Toggle project details"
                           >
-                            {exp.type}
-                          </span>
-                          <span
-                            className="font-mono-tech text-xs"
-                            style={{ color: "var(--ink-muted)" }}
-                          >
-                            {exp.period}
-                          </span>
+                            {expanded ? (
+                              <ChevronUp className="h-4 w-4" />
+                            ) : (
+                              <ChevronDown className="h-4 w-4" />
+                            )}
+                          </button>
                         </div>
                       </div>
 
-                      <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
-                        {exp.summary}
-                      </p>
-
-                      <ul className="mt-4 space-y-2">
-                        {exp.highlights.map((bullet, idx) => (
-                          <li
-                            key={idx}
-                            className="flex gap-2.5 text-sm leading-relaxed"
-                            style={{ color: "var(--ink-secondary)" }}
-                          >
-                            <span
-                              className="mt-2 h-1 w-1 shrink-0 rounded-full"
-                              style={{ backgroundColor: "var(--accent)" }}
-                            />
-                            <span>{bullet}</span>
-                          </li>
-                        ))}
-                      </ul>
-
                       <div className="mt-4 flex flex-wrap gap-1.5">
-                        {exp.stack.map((tech) => (
+                        {project.stack.map((tech) => (
                           <span
                             key={tech}
-                            className="rounded border px-2 py-0.5 font-mono-tech text-[10px]"
+                            className="rounded-md border px-2 py-0.5 font-mono-tech text-[11px]"
                             style={{
                               borderColor: "var(--border)",
                               backgroundColor: "var(--surface-subtle)",
@@ -581,590 +732,567 @@ export function PortfolioShell() {
                           </span>
                         ))}
                       </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
 
-              {/* 03 / SELECTED PROJECTS */}
-              <section id="projects" className="scroll-mt-20">
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                  <SectionHeader
-                    num="03"
-                    title="Projects"
-                    meta={
-                      selectedCategory === "All"
-                        ? `${PROFILE.projects.length} SELECTED BUILDS`
-                        : `${filteredProjects.length} OF ${PROFILE.projects.length} BUILDS`
-                    }
-                  />
-
-                  {/* Filter Pills */}
-                  <div className="flex flex-wrap gap-1.5">
-                    {PROJECT_CATEGORIES.map((cat) => {
-                      const active = selectedCategory === cat;
-                      return (
-                        <button
-                          key={cat}
-                          type="button"
-                          onClick={() => setSelectedCategory(cat)}
-                          className="rounded-md border px-2.5 py-1 font-mono-tech text-[11px] transition-colors cursor-pointer"
-                          style={{
-                            borderColor: active ? "var(--accent)" : "var(--border)",
-                            backgroundColor: active ? "var(--accent-soft)" : "var(--surface)",
-                            color: active ? "var(--accent)" : "var(--ink-secondary)",
-                          }}
+                      {expanded && (
+                        <div
+                          className="mt-5 grid gap-5 border-t pt-5 text-sm sm:grid-cols-2"
+                          style={{ borderColor: "var(--border)" }}
                         >
-                          {cat}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="mt-6 space-y-4">
-                  {filteredProjects.map((project) => {
-                    const isOpen = expandedProject === project.id;
-                    return (
-                      <article
-                        key={project.id}
-                        className="overflow-hidden rounded-xl border transition-colors"
-                        style={{
-                          backgroundColor: "var(--surface)",
-                          borderColor: isOpen ? "var(--border-strong)" : "var(--border)",
-                        }}
-                      >
-                        <div className="p-5 sm:p-6">
-                          <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div className="space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span
-                                  className="font-mono-tech text-[10px] uppercase tracking-wider"
-                                  style={{ color: "var(--ink-muted)" }}
-                                >
-                                  {project.category} · {project.year}
-                                </span>
-                                <span
-                                  className="rounded px-2 py-0.5 font-mono-tech text-[11px] font-medium"
-                                  style={{
-                                    backgroundColor: "var(--accent-soft)",
-                                    color: "var(--accent)",
-                                  }}
-                                >
-                                  {project.metric}
-                                </span>
-                              </div>
-                              <h3 className="text-base sm:text-lg font-semibold tracking-tight" style={{ color: "var(--ink)" }}>
-                                {project.title}
-                              </h3>
+                          <div className="space-y-2">
+                            <div
+                              className="flex items-center gap-1.5 font-mono-tech text-[11px] font-bold uppercase tracking-wider"
+                              style={{ color: "var(--ink)" }}
+                            >
+                              <Cpu className="h-3.5 w-3.5 text-emerald-400" />
+                              Architecture
                             </div>
-
-                            {project.githubUrl && (
-                              <a
-                                href={project.githubUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-mono-tech text-[11px] transition-colors hover:bg-[var(--surface-subtle)]"
-                                style={{
-                                  borderColor: "var(--border)",
-                                  color: "var(--ink-secondary)",
-                                }}
-                              >
-                                Code
-                                <ArrowUpRight className="h-3 w-3" />
-                              </a>
-                            )}
+                            <ul
+                              className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed"
+                              style={{ color: "var(--ink-secondary)" }}
+                            >
+                              {project.architecture.map((line) => (
+                                <li key={line}>{line}</li>
+                              ))}
+                            </ul>
                           </div>
 
-                          <p className="mt-2.5 text-sm leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
-                            {project.tagline}
-                          </p>
-
-                          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex flex-wrap gap-1.5">
-                              {project.stack.map((tech) => (
-                                <span
-                                  key={tech}
-                                  className="rounded border px-2 py-0.5 font-mono-tech text-[10px]"
-                                  style={{
-                                    borderColor: "var(--border)",
-                                    backgroundColor: "var(--surface-subtle)",
-                                    color: "var(--ink-secondary)",
-                                  }}
-                                >
-                                  {tech}
-                                </span>
-                              ))}
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setExpandedProject(isOpen ? null : project.id)
-                              }
-                              className="inline-flex items-center gap-1 font-mono-tech text-[11px] font-medium transition-opacity hover:opacity-75 cursor-pointer"
-                              style={{ color: "var(--accent)" }}
+                          <div className="space-y-2">
+                            <div
+                              className="flex items-center gap-1.5 font-mono-tech text-[11px] font-bold uppercase tracking-wider"
+                              style={{ color: "var(--ink)" }}
                             >
-                              {isOpen ? (
-                                <>
-                                  Hide Technical Spec <ChevronUp className="h-3.5 w-3.5" />
-                                </>
-                              ) : (
-                                <>
-                                  Technical Spec <ChevronDown className="h-3.5 w-3.5" />
-                                </>
-                              )}
-                            </button>
+                              <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+                              Measured Results
+                            </div>
+                            <ul
+                              className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed"
+                              style={{ color: "var(--ink-secondary)" }}
+                            >
+                              {project.results.map((line) => (
+                                <li key={line}>{line}</li>
+                              ))}
+                            </ul>
                           </div>
                         </div>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
 
-                        {/* Expandable Technical Breakdown */}
-                        {isOpen && (
-                          <div
-                            className="border-t px-5 py-4 sm:px-6"
+          {/* ===================== 04. VERIFIED CERTIFICATES ===================== */}
+          <section id="certificates" className="scroll-mt-20 space-y-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <div
+                  className="font-mono-tech text-[11px] uppercase tracking-widest"
+                  style={{ color: "var(--accent)" }}
+                >
+                  04 / Verified Credentials (Coursera)
+                </div>
+                <h2
+                  className="mt-1 font-serif-display text-3xl sm:text-4xl"
+                  style={{ color: "var(--ink)" }}
+                >
+                  Certifications &amp; Specialized Training
+                </h2>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {CERT_CATEGORIES.map((cat) => {
+                  const active = selectedCertCat === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setSelectedCertCat(cat)}
+                      className="cursor-pointer rounded-lg border px-3 py-1.5 font-mono-tech text-[11px] transition"
+                      style={{
+                        borderColor: active ? "var(--accent)" : "var(--border)",
+                        backgroundColor: active ? "var(--accent-soft)" : "var(--surface)",
+                        color: active ? "var(--accent)" : "var(--ink-secondary)",
+                        fontWeight: active ? 600 : 500,
+                      }}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {filteredCerts.map((cert) => {
+                const style = issuerAccent(cert.issuerShort);
+                return (
+                  <div
+                    key={cert.id}
+                    className="card-lift flex flex-col justify-between rounded-2xl border p-5"
+                    style={{
+                      borderColor: "var(--border)",
+                      backgroundColor: "var(--surface)",
+                    }}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono-tech text-[10px] font-bold ${style.badge}`}
+                        >
+                          <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+                          {cert.issuerShort}
+                        </span>
+                        <span
+                          className="font-mono-tech text-[11px]"
+                          style={{ color: "var(--ink-muted)" }}
+                        >
+                          {cert.date}
+                        </span>
+                      </div>
+
+                      <h3
+                        className="mt-3 text-base font-bold leading-snug tracking-tight"
+                        style={{ color: "var(--ink)" }}
+                      >
+                        {cert.title}
+                      </h3>
+                      <p
+                        className="mt-1 text-xs"
+                        style={{ color: "var(--ink-secondary)" }}
+                      >
+                        {cert.instructor}
+                      </p>
+
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {cert.skills.map((sk) => (
+                          <span
+                            key={sk}
+                            className="rounded-md border px-2 py-0.5 font-mono-tech text-[10px]"
                             style={{
                               borderColor: "var(--border)",
                               backgroundColor: "var(--surface-subtle)",
+                              color: "var(--ink-secondary)",
                             }}
                           >
-                            <p className="text-sm leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
-                              {project.description}
-                            </p>
-
-                            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                              <div>
-                                <div
-                                  className="font-mono-tech text-[10px] uppercase tracking-wider"
-                                  style={{ color: "var(--ink-muted)" }}
-                                >
-                                  Architecture & Design
-                                </div>
-                                <ul className="mt-2 space-y-1.5">
-                                  {project.architecture.map((item, idx) => (
-                                    <li
-                                      key={idx}
-                                      className="flex gap-2 text-xs leading-relaxed"
-                                      style={{ color: "var(--ink-secondary)" }}
-                                    >
-                                      <span style={{ color: "var(--accent)" }}>—</span>
-                                      <span>{item}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-
-                              <div>
-                                <div
-                                  className="font-mono-tech text-[10px] uppercase tracking-wider"
-                                  style={{ color: "var(--ink-muted)" }}
-                                >
-                                  Measured Results
-                                </div>
-                                <ul className="mt-2 space-y-1.5">
-                                  {project.results.map((item, idx) => (
-                                    <li
-                                      key={idx}
-                                      className="flex gap-2 text-xs leading-relaxed"
-                                      style={{ color: "var(--ink-secondary)" }}
-                                    >
-                                      <span style={{ color: "var(--accent)" }}>✓</span>
-                                      <span>{item}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </article>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* 04 / RESEARCH NOTES & WRITING */}
-              <section id="notes" className="scroll-mt-20">
-                <SectionHeader num="04" title="Research Notes" meta="MICROSTRUCTURE · SYSTEMS · MATH" />
-
-                <div
-                  className="mt-6 divide-y overflow-hidden rounded-xl border"
-                  style={{
-                    borderColor: "var(--border)",
-                    backgroundColor: "var(--surface)",
-                  }}
-                >
-                  {PROFILE.notes.map((note) => (
-                    <button
-                      key={note.id}
-                      type="button"
-                      onClick={() => setActiveNote(note)}
-                      className="group flex w-full flex-col gap-2 p-5 text-left transition-colors hover:bg-[var(--surface-subtle)] sm:flex-row sm:items-center sm:justify-between cursor-pointer"
-                      style={{ borderColor: "var(--border)" }}
-                    >
-                      <div className="space-y-1 pr-4">
-                        <div className="flex items-center gap-2 font-mono-tech text-[10px] uppercase tracking-wider">
-                          <span style={{ color: "var(--accent)" }}>{note.topic}</span>
-                          <span style={{ color: "var(--ink-muted)" }}>
-                            · {note.date} · {note.readTime}
-                          </span>
-                        </div>
-                        <h3 className="text-sm sm:text-base font-medium tracking-tight" style={{ color: "var(--ink)" }}>
-                          {note.title}
-                        </h3>
-                        <p className="text-xs leading-relaxed line-clamp-2" style={{ color: "var(--ink-secondary)" }}>
-                          {note.abstract}
-                        </p>
-                      </div>
-
-                      <span
-                        className="inline-flex shrink-0 items-center gap-1 font-mono-tech text-[11px] transition-transform group-hover:translate-x-0.5"
-                        style={{ color: "var(--accent)" }}
-                      >
-                        Read <FileText className="h-3.5 w-3.5" />
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-
-              {/* 05 / EDUCATION & TECHNICAL STACK */}
-              <section id="education" className="scroll-mt-20">
-                <SectionHeader num="05" title="Education & Stack" meta="ACADEMICS · TOOLING" />
-
-                <div
-                  className="mt-6 rounded-xl border p-5 sm:p-6"
-                  style={{
-                    backgroundColor: "var(--surface)",
-                    borderColor: "var(--border)",
-                  }}
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div>
-                      <h3 className="text-base font-semibold tracking-tight" style={{ color: "var(--ink)" }}>
-                        {PROFILE.education.institution}
-                      </h3>
-                      <p className="mt-0.5 text-sm" style={{ color: "var(--ink-secondary)" }}>
-                        {PROFILE.education.university}
-                      </p>
-                    </div>
-                    <div className="font-mono-tech text-xs" style={{ color: "var(--ink-muted)" }}>
-                      {PROFILE.education.period} · GPA {PROFILE.education.gpa}
-                    </div>
-                  </div>
-
-                  {/* Honors */}
-                  <div className="mt-4">
-                    <div
-                      className="font-mono-tech text-[10px] uppercase tracking-wider"
-                      style={{ color: "var(--ink-muted)" }}
-                    >
-                      Competitions & Honors
-                    </div>
-                    <ul className="mt-2 space-y-1.5">
-                      {PROFILE.education.honors.map((h) => (
-                        <li key={h} className="flex gap-2 text-sm" style={{ color: "var(--ink-secondary)" }}>
-                          <span style={{ color: "var(--accent)" }}>•</span>
-                          <span>{h}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {/* Coursework */}
-                  <div className="mt-5">
-                    <div
-                      className="font-mono-tech text-[10px] uppercase tracking-wider"
-                      style={{ color: "var(--ink-muted)" }}
-                    >
-                      Relevant Quantitative & CS Coursework
-                    </div>
-                    <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      {PROFILE.education.coursework.map((course) => (
-                        <span
-                          key={course}
-                          className="rounded-md border px-2.5 py-1 text-xs"
-                          style={{
-                            borderColor: "var(--border)",
-                            backgroundColor: "var(--surface-subtle)",
-                            color: "var(--ink-secondary)",
-                          }}
-                        >
-                          {course}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Technical Skills Matrix */}
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {PROFILE.skills.map((group) => (
-                    <div
-                      key={group.group}
-                      className="rounded-xl border p-4"
-                      style={{
-                        backgroundColor: "var(--surface)",
-                        borderColor: "var(--border)",
-                      }}
-                    >
-                      <div
-                        className="font-mono-tech text-[10px] uppercase tracking-wider"
-                        style={{ color: "var(--accent)" }}
-                      >
-                        {group.group}
-                      </div>
-                      <div className="mt-2.5 flex flex-wrap gap-1.5">
-                        {group.items.map((item) => (
-                          <span
-                            key={item}
-                            className="rounded border px-2 py-0.5 font-mono-tech text-[11px]"
-                            style={{
-                              borderColor: "var(--border)",
-                              color: "var(--ink)",
-                            }}
-                          >
-                            {item}
+                            {sk}
                           </span>
                         ))}
                       </div>
                     </div>
-                  ))}
-                </div>
-              </section>
 
-              {/* 06 / BEYOND QUANT */}
-              <section id="beyond" className="scroll-mt-20">
-                <SectionHeader num="06" title="Beyond Quant" meta="BOOKS · INTERESTS · SIGNAL" />
-
-                <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  {PROFILE.beyondQuant.map((item) => (
                     <div
-                      key={item.label}
-                      className="rounded-xl border p-4"
-                      style={{
-                        backgroundColor: "var(--surface)",
-                        borderColor: "var(--border)",
-                      }}
+                      className="mt-4 flex items-center justify-between border-t pt-3"
+                      style={{ borderColor: "var(--border)" }}
                     >
-                      <div
-                        className="font-mono-tech text-[10px] uppercase tracking-wider"
+                      <span
+                        className="inline-flex items-center gap-1 font-mono-tech text-[10px]"
+                        style={{ color: "var(--ink-muted)" }}
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                        ID: {cert.verifyId}
+                      </span>
+                      <a
+                        href={cert.verifyUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-mono-tech text-[11px] font-semibold transition hover:underline"
                         style={{ color: "var(--accent)" }}
                       >
-                        {item.label}
-                      </div>
-                      <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
-                        {item.detail}
-                      </p>
+                        Verify Credential
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
                     </div>
-                  ))}
-                </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
 
-                {/* Reading List */}
-                <div className="mt-5">
+          {/* ===================== 05. RESUME & ACADEMIC RECORD ===================== */}
+          <section id="resume-section" className="scroll-mt-20 space-y-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <div
+                  className="font-mono-tech text-[11px] uppercase tracking-widest"
+                  style={{ color: "var(--accent)" }}
+                >
+                  05 / Curriculum Vitae &amp; Academics
+                </div>
+                <h2
+                  className="mt-1 font-serif-display text-3xl sm:text-4xl"
+                  style={{ color: "var(--ink)" }}
+                >
+                  NIT Trichy Resume &amp; Background
+                </h2>
+              </div>
+
+              <Link
+                href="/resume"
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+              >
+                <FileText className="h-4 w-4" />
+                Open Full NIT Trichy Resume / Save PDF
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+
+            {/* Education Table Card */}
+            <div
+              className="overflow-hidden rounded-2xl border p-5 sm:p-6"
+              style={{
+                borderColor: "var(--border)",
+                backgroundColor: "var(--surface)",
+              }}
+            >
+              <div className="mb-4 flex items-center gap-2">
+                <GraduationCap className="h-4 w-4 text-emerald-400" />
+                <h3 className="text-sm font-bold" style={{ color: "var(--ink)" }}>
+                  Educational Qualification
+                </h3>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr
+                      className="border-b font-mono-tech text-[11px] uppercase"
+                      style={{
+                        borderColor: "var(--border)",
+                        color: "var(--ink-muted)",
+                      }}
+                    >
+                      <th className="py-2.5 pr-4">Year</th>
+                      <th className="px-4 py-2.5">Degree / Examination</th>
+                      <th className="px-4 py-2.5">Institution / Board</th>
+                      <th className="py-2.5 pl-4 text-right">Result</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {PROFILE.education.records.map((rec) => (
+                      <tr
+                        key={`${rec.year}-${rec.degree}`}
+                        className="border-b last:border-0"
+                        style={{ borderColor: "var(--border)" }}
+                      >
+                        <td
+                          className="py-3 pr-4 font-mono-tech"
+                          style={{ color: "var(--ink-muted)" }}
+                        >
+                          {rec.year}
+                        </td>
+                        <td
+                          className="px-4 py-3 font-semibold"
+                          style={{ color: "var(--ink)" }}
+                        >
+                          {rec.degree}
+                        </td>
+                        <td
+                          className="px-4 py-3"
+                          style={{ color: "var(--ink-secondary)" }}
+                        >
+                          {rec.institution}
+                        </td>
+                        <td
+                          className="py-3 pl-4 text-right font-mono-tech font-bold"
+                          style={{ color: "var(--accent)" }}
+                        >
+                          {rec.score}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Experience & Achievements Timeline */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {PROFILE.experience.map((exp) => (
+                <div
+                  key={exp.id}
+                  className="card-lift rounded-2xl border p-5"
+                  style={{
+                    borderColor: "var(--border)",
+                    backgroundColor: "var(--surface)",
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2 font-mono-tech text-[10px]">
+                    <span
+                      className="rounded px-2 py-0.5 font-bold uppercase"
+                      style={{
+                        backgroundColor: "var(--accent-soft)",
+                        color: "var(--accent)",
+                      }}
+                    >
+                      {exp.type}
+                    </span>
+                    <span style={{ color: "var(--ink-muted)" }}>{exp.period}</span>
+                  </div>
+                  <h3
+                    className="mt-2.5 text-base font-bold leading-snug"
+                    style={{ color: "var(--ink)" }}
+                  >
+                    {exp.role}
+                  </h3>
                   <div
-                    className="mb-3 font-mono-tech text-[10px] uppercase tracking-wider"
+                    className="mt-0.5 text-xs font-medium"
                     style={{ color: "var(--ink-muted)" }}
                   >
-                    Bookshelf & Reading Notes
+                    {exp.organization}
                   </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {PROFILE.readingList.map((book) => (
-                      <div
-                        key={book.title}
-                        className="rounded-xl border p-4"
+                  <p
+                    className="mt-2.5 text-xs leading-relaxed"
+                    style={{ color: "var(--ink-secondary)" }}
+                  >
+                    {exp.summary}
+                  </p>
+                  <ul
+                    className="mt-3 list-disc space-y-1 pl-4 text-xs leading-relaxed"
+                    style={{ color: "var(--ink-secondary)" }}
+                  >
+                    {exp.highlights.slice(0, 2).map((h) => (
+                      <li key={h}>{h}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            {/* Technical Stack */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {PROFILE.skills.map((grp) => (
+                <div
+                  key={grp.group}
+                  className="rounded-2xl border p-5"
+                  style={{
+                    borderColor: "var(--border)",
+                    backgroundColor: "var(--surface)",
+                  }}
+                >
+                  <div className="mb-3 flex items-center gap-2">
+                    <Layers className="h-3.5 w-3.5 text-emerald-400" />
+                    <h3
+                      className="font-mono-tech text-xs font-bold uppercase tracking-wider"
+                      style={{ color: "var(--ink)" }}
+                    >
+                      {grp.group}
+                    </h3>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {grp.items.map((item) => (
+                      <span
+                        key={item}
+                        className="rounded-md border px-2.5 py-1 font-mono-tech text-[11px]"
                         style={{
-                          backgroundColor: "var(--surface)",
                           borderColor: "var(--border)",
+                          backgroundColor: "var(--surface-subtle)",
+                          color: "var(--ink-secondary)",
                         }}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <h4 className="text-sm font-medium leading-snug" style={{ color: "var(--ink)" }}>
-                            {book.title}
-                          </h4>
-                          <span
-                            className="shrink-0 rounded px-1.5 py-0.5 font-mono-tech text-[9px] uppercase"
-                            style={{
-                              backgroundColor:
-                                book.status === "Reading"
-                                  ? "var(--accent-soft)"
-                                  : "var(--surface-subtle)",
-                              color:
-                                book.status === "Reading"
-                                  ? "var(--accent)"
-                                  : "var(--ink-muted)",
-                            }}
-                          >
-                            {book.status}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 font-mono-tech text-[11px]" style={{ color: "var(--ink-muted)" }}>
-                          {book.author}
-                        </div>
-                        <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
-                          {book.note}
-                        </p>
-                      </div>
+                        {item}
+                      </span>
                     ))}
                   </div>
                 </div>
-              </section>
+              ))}
+            </div>
+          </section>
 
-              {/* FOOTER */}
-              <footer
-                className="flex flex-wrap items-center justify-between gap-3 border-t pt-6 pb-10 font-mono-tech text-[11px]"
+          {/* ===================== 06. RESEARCH NOTES ===================== */}
+          <section id="notes" className="scroll-mt-20 space-y-6">
+            <div>
+              <div
+                className="font-mono-tech text-[11px] uppercase tracking-widest"
+                style={{ color: "var(--accent)" }}
+              >
+                06 / Quantitative Writing
+              </div>
+              <h2
+                className="mt-1 font-serif-display text-3xl sm:text-4xl"
+                style={{ color: "var(--ink)" }}
+              >
+                Research Notes
+              </h2>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              {PROFILE.notes.map((note) => (
+                <button
+                  key={note.id}
+                  type="button"
+                  onClick={() => setActiveNote(note)}
+                  className="card-lift flex cursor-pointer flex-col justify-between rounded-2xl border p-5 text-left"
+                  style={{
+                    borderColor: "var(--border)",
+                    backgroundColor: "var(--surface)",
+                  }}
+                >
+                  <div>
+                    <div className="flex items-center justify-between font-mono-tech text-[10px]">
+                      <span style={{ color: "var(--accent)" }}>{note.topic}</span>
+                      <span style={{ color: "var(--ink-muted)" }}>{note.readTime}</span>
+                    </div>
+                    <h3
+                      className="mt-2 text-sm font-bold leading-snug"
+                      style={{ color: "var(--ink)" }}
+                    >
+                      {note.title}
+                    </h3>
+                    <p
+                      className="mt-2 text-xs leading-relaxed"
+                      style={{ color: "var(--ink-secondary)" }}
+                    >
+                      {note.abstract}
+                    </p>
+                  </div>
+                  <div
+                    className="mt-4 truncate rounded-lg border px-2.5 py-1.5 font-mono-tech text-[10px]"
+                    style={{
+                      borderColor: "var(--border)",
+                      backgroundColor: "var(--surface-subtle)",
+                      color: "var(--ink-secondary)",
+                    }}
+                  >
+                    {note.keyFormula}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* ===================== 07. BEYOND QUANT & SPORTS ===================== */}
+          <section id="beyond" className="scroll-mt-20 space-y-6 pb-12">
+            <div>
+              <div
+                className="font-mono-tech text-[11px] uppercase tracking-widest"
+                style={{ color: "var(--accent)" }}
+              >
+                07 / Athletics, Chess &amp; Reading
+              </div>
+              <h2
+                className="mt-1 font-serif-display text-3xl sm:text-4xl"
+                style={{ color: "var(--ink)" }}
+              >
+                Beyond the Terminal
+              </h2>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div
+                className="rounded-2xl border p-5"
                 style={{
                   borderColor: "var(--border)",
-                  color: "var(--ink-muted)",
+                  backgroundColor: "var(--surface)",
                 }}
               >
-                <div className="flex items-center gap-2">
-                  <Terminal className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
-                  <span>{PROFILE.domain} · Built with Next.js & TypeScript</span>
+                <div className="mb-3 flex items-center gap-2">
+                  <Trophy className="h-4 w-4 text-amber-400" />
+                  <h3 className="text-sm font-bold" style={{ color: "var(--ink)" }}>
+                    Sports &amp; Competitive Discipline
+                  </h3>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span>⌘K Command</span>
-                  <span>·</span>
-                  <span>T Theme</span>
-                </div>
-              </footer>
-            </main>
-          </div>
-        </div>
-      </div>
-
-      {/* ================================================================
-          DEDICATED ATS-CLEAN PRINT RESUME (Only visible on Print / Save PDF)
-      ================================================================ */}
-      <div className="hidden print-only text-black bg-white">
-        <div className="border-b border-black pb-3">
-          <h1 className="text-2xl font-bold tracking-tight">{PROFILE.fullName}</h1>
-          <p className="text-xs mt-1">
-            {PROFILE.headline} · {PROFILE.email} · {PROFILE.domain} · {PROFILE.links.github}
-          </p>
-        </div>
-
-        <div className="mt-4">
-          <h2 className="text-xs font-bold uppercase tracking-widest border-b border-neutral-300 pb-1">
-            Education
-          </h2>
-          <div className="mt-2 flex justify-between text-xs">
-            <div>
-              <strong>{PROFILE.education.university}</strong> — {PROFILE.education.institution}
-            </div>
-            <div>
-              {PROFILE.education.period} | GPA: {PROFILE.education.gpa}
-            </div>
-          </div>
-          <p className="mt-1 text-xs text-neutral-700">
-            <strong>Coursework:</strong> {PROFILE.education.coursework.join(", ")}
-          </p>
-        </div>
-
-        <div className="mt-4">
-          <h2 className="text-xs font-bold uppercase tracking-widest border-b border-neutral-300 pb-1">
-            Experience
-          </h2>
-          <div className="mt-2 space-y-3">
-            {PROFILE.experience.map((exp) => (
-              <div key={exp.id} className="print-break-avoid">
-                <div className="flex justify-between text-xs">
-                  <strong>
-                    {exp.role} — {exp.organization}
-                  </strong>
-                  <span>{exp.period}</span>
-                </div>
-                <ul className="mt-1 list-disc pl-4 text-xs space-y-0.5">
-                  {exp.highlights.map((h, i) => (
-                    <li key={i}>{h}</li>
+                <ul
+                  className="list-disc space-y-2 pl-4 text-xs leading-relaxed"
+                  style={{ color: "var(--ink-secondary)" }}
+                >
+                  {PROFILE.sports.map((s) => (
+                    <li key={s}>{s}</li>
                   ))}
                 </ul>
               </div>
-            ))}
-          </div>
-        </div>
 
-        <div className="mt-4">
-          <h2 className="text-xs font-bold uppercase tracking-widest border-b border-neutral-300 pb-1">
-            Selected Quantitative & Engineering Projects
-          </h2>
-          <div className="mt-2 space-y-2.5">
-            {PROFILE.projects.map((p) => (
-              <div key={p.id} className="print-break-avoid">
-                <div className="flex justify-between text-xs">
-                  <strong>
-                    {p.title} ({p.metric})
-                  </strong>
-                  <span>{p.stack.join(" · ")}</span>
+              <div
+                className="rounded-2xl border p-5"
+                style={{
+                  borderColor: "var(--border)",
+                  backgroundColor: "var(--surface)",
+                }}
+              >
+                <div className="mb-3 flex items-center gap-2">
+                  <BookOpen className="h-4 w-4 text-sky-400" />
+                  <h3 className="text-sm font-bold" style={{ color: "var(--ink)" }}>
+                    Core Quant &amp; Systems Reading
+                  </h3>
                 </div>
-                <p className="text-xs mt-0.5">{p.tagline}</p>
+                <div className="space-y-2.5">
+                  {PROFILE.readingList.map((b) => (
+                    <div key={b.title} className="text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold" style={{ color: "var(--ink)" }}>
+                          {b.title}
+                        </span>
+                        <span
+                          className="shrink-0 font-mono-tech text-[10px]"
+                          style={{ color: "var(--accent)" }}
+                        >
+                          {b.status}
+                        </span>
+                      </div>
+                      <div style={{ color: "var(--ink-muted)" }}>{b.author}</div>
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
-          </div>
-        </div>
+            </div>
 
-        <div className="mt-4">
-          <h2 className="text-xs font-bold uppercase tracking-widest border-b border-neutral-300 pb-1">
-            Technical Skills
-          </h2>
-          <div className="mt-1.5 space-y-1 text-xs">
-            {PROFILE.skills.map((s) => (
-              <div key={s.group}>
-                <strong>{s.group}:</strong> {s.items.join(", ")}
+            <footer
+              className="flex flex-wrap items-center justify-between gap-3 border-t pt-6 font-mono-tech text-[11px]"
+              style={{
+                borderColor: "var(--border)",
+                color: "var(--ink-muted)",
+              }}
+            >
+              <div className="flex items-center gap-2">
+                <Award className="h-3.5 w-3.5 text-emerald-400" />
+                <span>
+                  {PROFILE.fullName} · NIT Trichy · {PROFILE.domain}
+                </span>
               </div>
-            ))}
-          </div>
-        </div>
+              <div className="flex items-center gap-4">
+                <Link href="/terminal" className="hover:underline" style={{ color: "var(--accent)" }}>
+                  /terminal
+                </Link>
+                <Link href="/resume" className="hover:underline" style={{ color: "var(--ink-secondary)" }}>
+                  /resume
+                </Link>
+                <a
+                  href={PROFILE.links.github}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:underline"
+                  style={{ color: "var(--ink-secondary)" }}
+                >
+                  github
+                </a>
+              </div>
+            </footer>
+          </section>
+        </main>
       </div>
 
-      {/* Modals */}
+      {/* Interactive Modals */}
       <CommandPalette
         open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
         isDark={isDark}
-        onToggleTheme={toggleTheme}
-        onCopyEmail={copyEmail}
-        onPrint={triggerPrint}
-        onJump={jumpTo}
+        onClose={() => setPaletteOpen(false)}
+        onJump={(id) => {
+          setPaletteOpen(false);
+          jumpTo(id);
+        }}
+        onToggleTheme={() => {
+          toggleTheme();
+          setPaletteOpen(false);
+        }}
+        onPrint={() => {
+          setPaletteOpen(false);
+          window.location.href = "/resume";
+        }}
+        onCopyEmail={() => {
+          void copyEmail();
+          setPaletteOpen(false);
+        }}
       />
       <NoteModal note={activeNote} onClose={() => setActiveNote(null)} />
-    </>
-  );
-}
-
-function SectionHeader({
-  num,
-  title,
-  meta,
-}: {
-  num: string;
-  title: string;
-  meta: string;
-}) {
-  return (
-    <div
-      className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-3"
-      style={{ borderColor: "var(--border)" }}
-    >
-      <div className="flex items-baseline gap-3">
-        <span
-          className="font-mono-tech text-xs font-medium"
-          style={{ color: "var(--accent)" }}
-        >
-          {num}
-        </span>
-        <h2
-          className="text-lg sm:text-xl font-semibold tracking-tight"
-          style={{ color: "var(--ink)" }}
-        >
-          {title}
-        </h2>
-      </div>
-      <span
-        className="font-mono-tech text-[10px] uppercase tracking-widest"
-        style={{ color: "var(--ink-muted)" }}
-      >
-        {meta}
-      </span>
     </div>
   );
 }

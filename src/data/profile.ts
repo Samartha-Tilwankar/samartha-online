@@ -4,7 +4,7 @@ export interface ExperienceItem {
   organization: string;
   location: string;
   period: string;
-  type: "Internship" | "Research" | "Leadership" | "Work";
+  type: "Research" | "Trading" | "Publication" | "Achievement";
   summary: string;
   highlights: string[];
   stack: string[];
@@ -13,7 +13,7 @@ export interface ExperienceItem {
 export interface ProjectItem {
   id: string;
   title: string;
-  category: "Quant / Alpha" | "Low-Latency Systems" | "ML / Math";
+  category: "Live Terminal" | "Quant / Alpha" | "Low-Latency Systems" | "ML / Math";
   year: string;
   metric: string;
   tagline: string;
@@ -22,8 +22,21 @@ export interface ProjectItem {
   results: string[];
   stack: string[];
   githubUrl?: string;
-  writeupUrl?: string;
+  liveUrl?: string;
   featured?: boolean;
+}
+
+export interface CertificateItem {
+  id: string;
+  title: string;
+  issuer: string;
+  issuerShort: "Google Cloud × NYIF" | "Johns Hopkins University" | "IBM";
+  category: "Quant & Trading" | "Statistics & Math" | "Deep Learning & LLMs";
+  date: string;
+  instructor: string;
+  verifyId: string;
+  verifyUrl: string;
+  skills: string[];
 }
 
 export interface ResearchNote {
@@ -48,90 +61,208 @@ export interface BookItem {
 }
 
 export const PROFILE = {
-  // === CORE IDENTITY (Edit these with your real details) ===
   name: "Samartha",
-  fullName: "Samartha",
+  fullName: "Samartha Tilwankar",
   domain: "samartha.online",
   age: 21,
-  headline: "Engineering Student · Quantitative Research & Low-Latency Systems",
+  dob: "05/03/2005",
+  gender: "Male",
+  headline: "NIT Trichy Engineering · Quantitative Research, Volatility Modeling & Systems",
   subheadline:
-    "21-year-old undergraduate studying engineering, focused on market microstructure, statistical arbitrage, stochastic modeling, and deterministic C++/Python systems.",
-  availability: "Open to Quant Research / Trading / Dev Internships",
-  location: "India (IST · UTC+5:30)",
-  graduation: "Class of 2027",
-  email: "hello@samartha.online",
+    "21-year-old B.Tech undergraduate at NIT Trichy building live 24/7 multi-market quant terminals, zero-allocation C++20 matching engines, arbitrage-free volatility surfaces, and ML trading pipelines.",
+  availability: "Open to Quant Research · Quant Trading · Low-Latency Systems Roles",
+  location: "NIT Trichy, India (IST · UTC+5:30)",
+  graduation: "B.Tech '27 · NIT Trichy",
+  email: "tp@nitt.edu",
+  phone: "+91-9860185248",
 
   links: {
     github: "https://github.com/Samartha-Tilwankar",
-    linkedin: "https://linkedin.com/in/samartha",
+    linkedin: "https://linkedin.com/in/samartha-tilwankar",
     x: "https://x.com/samartha",
-    resumePdf: "#print-resume",
+    resumePage: "/resume",
+    terminalPage: "/terminal",
   },
 
   vitals: [
+    { label: "Institution", value: "NIT Trichy (B.Tech)" },
     { label: "Focus", value: "Quant Research & Systems" },
-    { label: "Degree", value: "B.Tech Engineering '27" },
-    { label: "Primary", value: "C++20 · Python · Math" },
-    { label: "Location", value: "India (UTC+5:30)" },
+    { label: "Olympiad", value: "RMO Qualifier (1 in 300)" },
+    { label: "Credentials", value: "6 Verified Certs · Live Terminal" },
   ],
 
   aboutParagraphs: [
-    "I'm a 21-year-old engineering student obsessed with the intersection of applied probability, market microstructure, and systems that run close to the metal.",
-    "Most of my time goes into building event-driven backtesters, reading microstructure papers, writing lock-free C++ engines, and stress-testing statistical hypotheses against noisy real-world tick data.",
+    "I'm Samartha Tilwankar, a 21-year-old B.Tech Chemical Engineering student at NIT Trichy obsessed with applied probability, market microstructure, volatility modeling, and deterministic low-latency systems.",
+    "From publishing a heat-transfer unification paper in IRJMETS at age 14 and qualifying for the Regional Mathematical Olympiad (Top 1 in 300 in Maharashtra), to engineering a live 24/7 multi-market quant terminal and C++20 limit order book, I build mathematically rigorous systems that survive real noisy markets.",
   ],
 
-  // === WORK & RESEARCH EXPERIENCE ===
+  // === VERIFIED COURSERA CERTIFICATES (6 TOTAL) ===
+  certificates: [
+    {
+      id: "gcp-nyif-trading-ml",
+      title: "Introduction to Trading, Machine Learning & GCP",
+      issuer: "Google Cloud & New York Institute of Finance (NYIF)",
+      issuerShort: "Google Cloud × NYIF",
+      category: "Quant & Trading",
+      date: "Dec 1, 2026",
+      instructor: "Jack Farmer · Curriculum Director, NYIF",
+      verifyId: "2YAVL5ZA5WYJ",
+      verifyUrl: "https://coursera.org/verify/2YAVL5ZA5WYJ",
+      skills: ["Algorithmic Trading", "ML Forecasting", "Google Cloud Platform", "Time-Series"],
+    },
+    {
+      id: "jhu-biostat-2",
+      title: "Mathematical Biostatistics Boot Camp 2",
+      issuer: "Johns Hopkins University",
+      issuerShort: "Johns Hopkins University",
+      category: "Statistics & Math",
+      date: "Dec 16, 2026",
+      instructor: "Brian Caffo, PhD, MS · Johns Hopkins Bloomberg SPH",
+      verifyId: "RP6KARBB56UO",
+      verifyUrl: "https://coursera.org/verify/RP6KARBB56UO",
+      skills: ["Hypothesis Testing", "Confidence Intervals", "Likelihood Inference", "Non-Parametrics"],
+    },
+    {
+      id: "jhu-linear-models-1",
+      title: "Advanced Linear Models for Data Science 1: Least Squares",
+      issuer: "Johns Hopkins University",
+      issuerShort: "Johns Hopkins University",
+      category: "Statistics & Math",
+      date: "Dec 16, 2026",
+      instructor: "Brian Caffo, PhD, MS · Johns Hopkins Bloomberg SPH",
+      verifyId: "05YGMTGNSWSJ",
+      verifyUrl: "https://coursera.org/verify/05YGMTGNSWSJ",
+      skills: ["Linear Algebra", "Projections & OLS", "Matrix Calculus", "Factor Regression"],
+    },
+    {
+      id: "jhu-linear-models-2",
+      title: "Advanced Linear Models for Data Science 2: Statistical Linear Models",
+      issuer: "Johns Hopkins University",
+      issuerShort: "Johns Hopkins University",
+      category: "Statistics & Math",
+      date: "Dec 16, 2026",
+      instructor: "Brian Caffo, PhD, MS · Johns Hopkins Bloomberg SPH",
+      verifyId: "JAG62XDX1JNN",
+      verifyUrl: "https://coursera.org/verify/JAG62XDX1JNN",
+      skills: ["GLMs", "Multivariate Normal Theory", "Variance Decomposition", "Statistical Inference"],
+    },
+    {
+      id: "ibm-deep-learning-keras",
+      title: "Introduction to Deep Learning & Neural Networks with Keras",
+      issuer: "IBM",
+      issuerShort: "IBM",
+      category: "Deep Learning & LLMs",
+      date: "Dec 17, 2026",
+      instructor: "Alex Aklson, Ph.D. · Data Scientist, IBM",
+      verifyId: "6B6LDJX9ERO8",
+      verifyUrl: "https://coursera.org/verify/6B6LDJX9ERO8",
+      skills: ["Deep Neural Networks", "Keras", "Backpropagation", "CNNs & RNNs"],
+    },
+    {
+      id: "ibm-genai-llms",
+      title: "Generative AI and LLMs: Architecture and Data Preparation",
+      issuer: "IBM",
+      issuerShort: "IBM",
+      category: "Deep Learning & LLMs",
+      date: "Dec 17, 2026",
+      instructor: "Joseph Santarcangelo, Ph.D. · Senior Data Scientist, IBM",
+      verifyId: "JACSSLRUA127",
+      verifyUrl: "https://coursera.org/verify/JACSSLRUA127",
+      skills: ["Transformer Architecture", "Tokenization", "LLM Data Pipelines", "Generative AI"],
+    },
+  ] as CertificateItem[],
+
+  // === ACHIEVEMENTS, TRADING & RESEARCH EXPERIENCE ===
   experience: [
     {
-      id: "quant-research-intern",
-      role: "Quantitative Research Intern",
-      organization: "Systematic Trading Desk (Placeholder)",
-      location: "Remote / Bengaluru",
-      period: "May 2026 — Jul 2026",
-      type: "Internship",
-      summary:
-        "Researched short-horizon order-book imbalance signals across equity index futures and built a vectorized tick-level evaluation harness.",
-      highlights: [
-        "Engineered multi-level order flow imbalance (OFI) and queue-position decay features over 450M+ L2 tick snapshots, improving out-of-sample IC by +0.018.",
-        "Replaced a legacy pandas simulation loop with a C++20 / pybind11 event engine, cutting 3-year walk-forward backtest runtime from 42 min to 19 sec.",
-        "Implemented transaction-cost and adverse-selection attribution models to separate true alpha from spread-capture noise.",
-      ],
-      stack: ["C++20", "Python", "NumPy", "Polars", "pybind11", "Linux"],
-    },
-    {
-      id: "undergrad-research",
-      role: "Undergraduate Researcher — Stochastic Modeling",
-      organization: "Applied Mathematics & Engineering Lab",
-      location: "University Campus",
-      period: "Aug 2025 — Present",
+      id: "live-quant-terminal-builder",
+      role: "Independent Quantitative Systems Developer",
+      organization: "samartha.online · Live Multi-Market Terminal",
+      location: "NIT Trichy, India",
+      period: "2025 — Present",
       type: "Research",
       summary:
-        "Investigating variance-reduction methods and rough volatility calibration for high-frequency options pricing.",
+        "Architected and deployed a 24/7 production quantitative research terminal spanning Crypto (Binance/Deribit), US Equities & Options (Alpaca/Yahoo), and India NSE/BSE (Kotak Neo v3).",
       highlights: [
-        "Implemented Rough Bergomi Monte Carlo pricing with hybrid antithetic & control-variate schemes, achieving a 6.4× variance reduction at equal sample budget.",
-        "Benchmarked GPU-accelerated finite-difference PDE solvers against analytical approximations across 12,000+ implied volatility surface points.",
+        "Engineered an 8-timeframe event-clock 4-alpha matrix (CVD Divergence, EVWAP8+OFI, WPE/SOTD entropy filter, and 34-bucket VBP DOM) with strict t+1 open execution.",
+        "Built a 7-Layer Zero-Lookahead Audit suite (Truncated Prefix Replay + 3.5x Future-Corruption invariance proving 0.000000000000 leakage) alongside Rough Volatility (Hurst H) and Causal HAR-RV-CJ.",
+        "Open-sourced 4 companion C++20/Python quant repositories on GitHub covering matching engines, Kalman stat-arb, SVI vol surfaces, and Hawkes market-making.",
       ],
-      stack: ["Python", "JAX", "C++", "Stochastic Calculus", "LaTeX"],
+      stack: ["Python", "C++20", "TypeScript", "Next.js", "WebSockets", "Deribit/Alpaca/Kotak"],
     },
     {
-      id: "quant-club",
-      role: "Head of Quantitative Research",
-      organization: "University Quantitative Finance Society",
-      location: "University Campus",
-      period: "Jan 2025 — Present",
-      type: "Leadership",
+      id: "forex-ml-collab",
+      role: "Quantitative Indicator Developer & Forex Research Collaborator",
+      organization: "Independent Collaboration with Forex Traders",
+      location: "Remote",
+      period: "2024 — 2025",
+      type: "Trading",
       summary:
-        "Leading a 25-member student research group competing in algorithmic trading challenges and hosting weekly probability & microstructure seminars.",
+        "Collaborated directly with active Forex traders to translate discretionary market-structure heuristics into live ML-assisted TradingView indicators and MT5 analysis workflows.",
       highlights: [
-        "Led team to Top 2% global finish in an algorithmic market-making competition (IMC Prosperity-style multi-asset simulation).",
-        "Authored an internal 60-page handbook on probability puzzles, time-series stationarity, and execution algorithms.",
+        "Integrated a Machine Learning Logistic Regression forecasting indicator inside TradingView (PineScript) backed by live Alpaca API data feeds.",
+        "Built real-time visual telemetry and statistical validation workflows across MetaTrader 5, TradingView, and Forex Factory macro calendars.",
       ],
-      stack: ["Market Making", "Python", "Risk Management", "Probability"],
+      stack: ["PineScript", "Python", "Alpaca API", "MetaTrader 5", "TradingView", "Logistic Regression"],
+    },
+    {
+      id: "irjmets-paper",
+      role: "Published Author — Heat Transfer Physics",
+      organization: "IRJMETS (International Research Journal)",
+      location: "Published at Age 14",
+      period: "2019",
+      type: "Publication",
+      summary:
+        'Authored and published the research paper "UNIFICATION OF UNIVERSAL HEAT TRANSFER MECHANISMS" in IRJMETS at the age of 14 using LaTeX / Overleaf.',
+      highlights: [
+        "Formulated a unified analytical treatment connecting conduction, convection, and radiative heat-transfer regimes.",
+        "Typeset equations, derivations, and diagrams independently in Overleaf / LaTeX.",
+      ],
+      stack: ["LaTeX", "Overleaf", "Thermodynamics", "Applied Mathematics"],
+    },
+    {
+      id: "rmo-qualifier",
+      role: "PRMO Cleared & RMO State Qualifier",
+      organization: "HBCSE Mathematical Olympiad (Maharashtra)",
+      location: "Maharashtra, India",
+      period: "9th Grade",
+      type: "Achievement",
+      summary:
+        "Cleared the Pre-Regional Mathematical Olympiad (PRMO) in 9th grade under the combined 8th–12th grade criteria, qualifying for RMO among the top 1 in 300 students statewide.",
+      highlights: [
+        "Ranked in the top ~0.3% (1 in 300) across Maharashtra competing against 11th and 12th grade candidates.",
+        "Built strong foundations in combinatorics, number theory, inequalities, and proof-based probability.",
+      ],
+      stack: ["Combinatorics", "Probability", "Number Theory", "Proof Writing"],
     },
   ] as ExperienceItem[],
 
-  // === PROJECTS ===
+  // === PROJECTS (LIVE TERMINAL + GITHUB REPOS + TRADINGVIEW ML) ===
   projects: [
+    {
+      id: "unified-quant-terminal",
+      title: "Unified 24/7 Multi-Market Quant Terminal (Crypto · US · India)",
+      category: "Live Terminal",
+      year: "2026",
+      metric: "24/7 Live · 0.000000 Leak",
+      tagline:
+        "Production web & Python quant terminal combining 8 event-clock timeframes, 4 orthogonal alphas, Rough Vol/HAR-RV-CJ, Deribit GEX, and 7-layer anti-lookahead proofs.",
+      description:
+        "Live 24/7 multi-asset terminal deployed directly on samartha.online/terminal. Streams real-time Binance L5 order books, Deribit options GEX, US equities/options (Alpaca + yfinance), and Indian NSE/BSE indices & options (Kotak Neo v3) through a unified event-clock engine.",
+      architecture: [
+        "8 Event-Clock Timeframes (30S-EQ to 1D-EQ) built via strictly lagged causal volume-threshold calibration.",
+        "4-Alpha Composite Matrix: CVD Divergence/Flow (38%), EVWAP8 + OFI (24%), Weighted Permutation Entropy + SOTD (20%), and 34-Bucket VBP DOM (18%).",
+        "7-Layer Causal Audit proving 0.000000000000 diff under Truncated Prefix Replay, 3.5x Future-Corruption, and strict t+1 Open Execution with Chandelier ATR stops.",
+      ],
+      results: [
+        "Runs live 24/7 with sub-second Binance L5 book push telemetry and real-time Deribit Dealer Net GEX.",
+        "Passes all 7 zero-lookahead integrity proofs on every market refresh.",
+      ],
+      stack: ["TypeScript", "Next.js", "Python", "Binance WS", "Deribit", "Alpaca", "Kotak Neo v3"],
+      liveUrl: "/terminal",
+      githubUrl: "https://github.com/Samartha-Tilwankar",
+      featured: true,
+    },
     {
       id: "lob-matching-engine",
       title: "Nanosecond Limit Order Book & Matching Engine",
@@ -219,6 +350,25 @@ export const PROFILE = {
       stack: ["Python", "Cython", "Stochastic Processes", "Matplotlib"],
       githubUrl: "https://github.com/Samartha-Tilwankar/multi-agent-sim",
     },
+    {
+      id: "tradingview-ml-alpaca",
+      title: "ML Logistic Regression Indicator for TradingView (Alpaca API)",
+      category: "ML / Math",
+      year: "2024",
+      metric: "Live Real-Time Signals",
+      tagline:
+        "Real-time logistic regression directional classifier built in PineScript and wired to live Alpaca API market feeds.",
+      description:
+        "Bridged statistical classification with live charting by engineering a PineScript Logistic Regression indicator synced with Alpaca API market data for real-time forecasting and Forex trader workflows.",
+      architecture: [
+        "Normalized momentum, volatility, and return features fed into an online logistic probability scorer.",
+        "PineScript overlay plotting real-time directional probability bands and regime transitions on TradingView.",
+      ],
+      results: [
+        "Deployed for live intraday discretionary + systematic validation alongside active Forex traders.",
+      ],
+      stack: ["PineScript", "Python", "Alpaca API", "TradingView", "MetaTrader 5"],
+    },
   ] as ProjectItem[],
 
   // === RESEARCH NOTES & WRITING ===
@@ -285,64 +435,76 @@ export const PROFILE = {
     },
   ] as ResearchNote[],
 
-  // === EDUCATION & COURSEWORK ===
+  // === EDUCATION & ACADEMIC RECORD (EXACT FROM NIT TRICHY RESUME) ===
   education: {
-    institution: "Bachelor of Technology (B.Tech) in Engineering",
-    university: "Your University Name (Placeholder)",
-    period: "2023 — 2027",
-    gpa: "X.XX / 10.0",
+    institution: "B.Tech — Chemical Engineering",
+    university: "National Institute of Technology (NIT), Tiruchirappalli",
+    period: "2023 — Present",
+    gpa: "NIT Trichy",
+    records: [
+      { year: "2023–Present", degree: "B.Tech – CHEM", institution: "NIT, Trichy", score: "Pursuing" },
+      { year: "2023", degree: "Class XII (CBSE)", institution: "Alard Public School, CBSE", score: "91.8%" },
+      { year: "2021", degree: "Class X", institution: "Blue Ridge Public School", score: "96.4%" },
+    ],
     honors: [
-      "Dean's Merit List / Academic Excellence (Placeholder)",
-      "Top 2% — Algorithmic Trading & Market-Making Competition",
-      "Competitive Programming — Codeforces / ICPC Regionalist (Placeholder)",
+      "Cleared Pre-Regional Mathematical Olympiad (PRMO) in 9th grade (8th–12th criteria); Qualified for RMO (Top 1 in 300 from Maharashtra State).",
+      'Published Research Paper "UNIFICATION OF UNIVERSAL HEAT TRANSFER MECHANISMS" in IRJMETS at age 14 using Overleaf/LaTeX.',
+      "Completed 6 verified Coursera specializations across Google Cloud × NYIF, Johns Hopkins University, and IBM.",
     ],
     coursework: [
       "Probability & Stochastic Processes",
-      "Linear Algebra & Matrix Analysis",
-      "Convex & Numerical Optimization",
-      "Time-Series Analysis & Econometrics",
-      "Data Structures & Algorithms",
-      "Operating Systems & Concurrency",
-      "Computer Architecture",
-      "Statistical Machine Learning",
+      "Advanced Linear Models & Least Squares",
+      "Mathematical Biostatistics & Inference",
+      "Deep Learning & Neural Networks (Keras)",
+      "Generative AI & LLM Architecture",
+      "Algorithmic Trading & ML on GCP",
+      "Transport Phenomena & Heat Transfer",
+      "Numerical Methods & Optimization",
     ],
   },
 
   // === TECHNICAL STACK ===
   skills: [
     {
-      group: "Languages",
-      items: ["C++20 / C++17", "Python", "SQL", "Rust (learning)", "TypeScript", "Bash"],
+      group: "Languages & Frameworks",
+      items: ["Python", "C++20 / C++17", "TypeScript / Next.js", "PineScript", "SQL", "LaTeX / Overleaf"],
     },
     {
-      group: "Quantitative & Math",
+      group: "Quant, Volatility & Math",
       items: [
         "Stochastic Calculus",
-        "Time-Series & Cointegration",
-        "Market Microstructure",
-        "Options & Greeks",
-        "Bayesian Inference",
-        "Convex Optimization",
+        "SVI Vol Surfaces & GEX",
+        "Rough Volatility (Hurst H)",
+        "HAR-RV-CJ & Kalman Filter",
+        "Market Microstructure (OFI/VBP)",
+        "Linear & Statistical Models",
       ],
     },
     {
-      group: "Systems & Compute",
+      group: "Trading Platforms & APIs",
       items: [
-        "Linux / POSIX",
-        "Lock-Free Concurrency",
-        "SIMD / Profiling (perf)",
-        "CMake",
-        "Docker",
-        "Git",
+        "MetaTrader 5",
+        "TradingView",
+        "Alpaca API",
+        "Kotak Neo v3",
+        "Binance & Deribit WS",
+        "Forex Factory",
       ],
     },
     {
-      group: "Data & ML",
-      items: ["NumPy / SciPy", "Polars / Pandas", "JAX", "PyTorch", "XGBoost", "DuckDB"],
+      group: "ML, Data & Systems",
+      items: ["NumPy / SciPy", "Pandas / Polars", "JAX / Keras", "Orange / Glueviz", "GCP", "Git / Linux"],
     },
   ],
 
-  // === BEYOND QUANT ("OTHER THINGS") ===
+  // === EXTRACURRICULARS & SPORTS (EXACT FROM RESUME) ===
+  sports: [
+    "Consistent Marathon runner since age 14 — running 5km and 10km races since 2019.",
+    "Qualified Zonals in Chess in 2018 & 2019; Represented Maharashtra at State Level in a team of 5.",
+    "Qualified Zonal in Table Tennis representing school.",
+  ],
+
+  // === READING LIST ===
   readingList: [
     {
       title: "Advances in Financial Machine Learning",
@@ -372,16 +534,19 @@ export const PROFILE = {
 
   beyondQuant: [
     {
-      label: "Currently Exploring",
-      detail: "Kernel-bypass networking (DPDK / io_uring), Hawkes processes for order-book clustering, and Rust for zero-cost abstractions.",
+      label: "Endurance & Chess",
+      detail:
+        "Consistent 5km/10km marathon runner since age 14, State-level Chess player (represented Maharashtra in a team of 5), and Zonal Table Tennis qualifier.",
     },
     {
-      label: "Off the Terminal",
-      detail: "Rapid chess, endurance running, mechanical engineering & CAD tinkering, and dissecting great technical papers.",
+      label: "Currently Building",
+      detail:
+        "Expanding the 24/7 Unified Quant Terminal on samartha.online/terminal, rough volatility calibration, and low-latency C++20 order-book infrastructure.",
     },
     {
       label: "Open To",
-      detail: "Summer 2027 Quant Research / Quant Trading / Low-Latency Systems internships, research collaborations, and interesting technical conversations.",
+      detail:
+        "Quant Research, Quantitative Trading, Low-Latency Systems, and ML Engineering internships & research collaborations.",
     },
   ],
 };
