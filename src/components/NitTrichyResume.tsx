@@ -17,7 +17,7 @@ function SectionRule({ title }: { title: string }) {
 
 export function NitTrichyResume() {
   return (
-    <div className="min-h-screen bg-[#0b101b] py-6 px-3 sm:px-6 print:bg-white print:p-0">
+    <div className="min-h-screen bg-[#0b101b] py-6 px-3 sm:px-6 print:min-h-0 print:bg-white print:p-0">
       {/* Top Action Bar (hidden when printing) */}
       <div className="no-print mx-auto mb-5 flex max-w-[860px] flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/90 px-4 py-3 text-slate-100 shadow-lg">
         <div className="flex items-center gap-3">
