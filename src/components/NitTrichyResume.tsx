@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Activity, ArrowLeft, ExternalLink, Printer } from "lucide-react";
 import { PROFILE } from "@/data/profile";
+import { NITT_LOGO_DATA_URI } from "@/lib/nittLogoData";
 
 function SectionRule({ title }: { title: string }) {
   return (
@@ -55,25 +56,21 @@ export function NitTrichyResume() {
         {/* Header Block matching NIT Trichy T&P format */}
         <header className="flex flex-wrap items-center justify-between gap-4 border-b-[1.5px] border-black pb-4">
           <div className="flex items-center gap-5">
-            {/* NIT Trichy Seal Emblem */}
-            <div className="flex h-[76px] w-[76px] shrink-0 flex-col items-center justify-center rounded-full border-[3px] border-[#8b1d1d] bg-[#fdf8f6] text-center shadow-xs">
-              <span className="text-[8px] font-extrabold uppercase tracking-wider text-[#8b1d1d]">
-                NIT TRICHY
-              </span>
-              <span className="my-0.5 text-[15px] font-black leading-none text-[#8b1d1d]">
-                NITT
-              </span>
-              <span className="text-[7px] font-bold tracking-widest text-[#8b1d1d]">
-                EST. 1964
-              </span>
-            </div>
+            {/* Official NIT Trichy Crest */}
+            <img
+              src={NITT_LOGO_DATA_URI}
+              alt="National Institute of Technology, Tiruchirappalli"
+              width={82}
+              height={82}
+              className="h-[82px] w-[82px] shrink-0 object-contain"
+            />
 
             <div>
               <h1 className="text-[24px] font-extrabold leading-tight tracking-tight text-black">
                 {PROFILE.fullName}
               </h1>
               <p className="mt-0.5 text-[13px] font-medium text-neutral-800">
-                B.Tech – Chemical Engineering · National Institute of Technology, Tiruchirappalli
+                B.Tech – Chemical Engineering (Final Year) · Pursuing CQF · NIT Tiruchirappalli
               </p>
               <div className="mt-1 grid grid-cols-1 gap-x-6 gap-y-0.5 text-[12px] text-neutral-800 sm:grid-cols-2">
                 <span>
@@ -87,7 +84,7 @@ export function NitTrichyResume() {
                   <strong>E-mail:</strong> {PROFILE.email}
                 </span>
                 <span>
-                  <strong>Web / GitHub:</strong>{" "}
+                  <strong>Portfolio / GitHub:</strong>{" "}
                   <a
                     href="https://samartha.online"
                     className="text-[#991b1b] underline-offset-2 hover:underline"
@@ -106,15 +103,6 @@ export function NitTrichyResume() {
                 </span>
               </div>
             </div>
-          </div>
-
-          {/* Site 3D Volatility Surface Emblem */}
-          <div className="hidden h-[76px] w-[76px] shrink-0 overflow-hidden rounded border border-neutral-400 bg-black p-0.5 sm:block">
-            <img
-              src="/logo.png"
-              alt="Samartha Tilwankar Quant Emblem"
-              className="h-full w-full object-cover"
-            />
           </div>
         </header>
 
@@ -159,41 +147,41 @@ export function NitTrichyResume() {
         <SectionRule title="Projects & Quantitative Systems" />
         <ul className="list-disc space-y-2 pl-5 text-[12.5px] leading-snug text-neutral-900">
           <li>
-            <strong>Unified 24/7 Multi-Market Quant Terminal (samartha.online/terminal):</strong>{" "}
-            Engineered a live 24/7 quantitative research terminal covering Crypto (Binance WS +
-            Deribit Net GEX), US Equities/Options (Alpaca + Yahoo), and India NSE/BSE (Kotak Neo
-            v3). Implements 8 event-clock timeframes (30S-EQ to 1D-EQ), a 4-alpha matrix (CVD
-            Divergence, EVWAP8+OFI, WPE/SOTD, 34-Bucket VBP DOM), Rough Volatility (Hurst H) +
-            Causal HAR-RV-CJ, and a 7-layer anti-lookahead audit (0.000000000000 leak diff).
+            <strong>Live 24/7 Multi-Market Quant Terminal (samartha.online/terminal):</strong>{" "}
+            Built and deployed a live trading &amp; research terminal across Crypto (Binance live
+            WebSocket + Deribit options GEX), US equities/options, and Indian NSE/BSE markets. Runs
+            proprietary multi-horizon signal models with real-time volatility forecasting and a
+            strict 7-layer anti-lookahead audit (0.000000000000 leakage, causal t+1 execution).
           </li>
           <li>
-            <strong>C++20 Trading Infrastructure Suite (GitHub — 4 Repositories):</strong> Built
-            zero-allocation <strong>NASDAQ ITCH 5.0 / MoldUDP64 Feed Handler</strong> (lock-free
-            SPSC ring buffer), <strong>Cache-Aligned L3 Order Book Arena</strong> (64-bit hardware
-            bitscan BBO &amp; intrusive FIFO queues), <strong>Sub-Microsecond Pre-Trade Risk &amp;
-            FIX 4.2 Gateway</strong> (atomic kill switch, fat-finger collar, STP), and{" "}
-            <strong>Nanosecond LOB Matching Engine</strong> (<strong>310 ns median / 1.8 µs p99 ·
-            4.6M ops/sec</strong>).
+            <strong>C++20 Low-Latency Trading Infrastructure (GitHub — 4 Repos):</strong> Wrote
+            from scratch a zero-allocation <strong>NASDAQ ITCH 5.0 / MoldUDP64 feed handler</strong>{" "}
+            with a lock-free SPSC ring buffer, a <strong>cache-aligned L3 order book arena</strong>{" "}
+            using hardware bitscans and intrusive FIFO queues, a{" "}
+            <strong>sub-microsecond pre-trade risk &amp; FIX 4.2 gateway</strong> (kill switch,
+            price collars, self-trade prevention), and a{" "}
+            <strong>matching engine</strong> benchmarked at{" "}
+            <strong>310 ns median / 1.8 µs p99 (4.6M ops/sec)</strong>.
           </li>
           <li>
-            <strong>Kalman-Filtered Statistical Arbitrage Engine (Python · GitHub):</strong>{" "}
-            Adaptive cointegration &amp; Ornstein-Uhlenbeck mean-reversion pipeline with online
-            Kalman hedge ratios and realistic spread/borrow fills (<strong>1.92 Sharpe · 6.4% Max DD</strong>).
+            <strong>Kalman-Filtered Statistical Arbitrage (Python · GitHub):</strong> Built an
+            adaptive cointegration and Ornstein-Uhlenbeck mean-reversion model using online Kalman
+            hedge ratios with realistic spread and borrow cost modeling (<strong>1.92 Sharpe, 6.4% Max DD</strong>).
           </li>
           <li>
-            <strong>SVI Volatility Surface Calibrator &amp; Greeks Engine (Python/JAX · GitHub):</strong>{" "}
-            Arbitrage-free SVI volatility surface fitting enforcing Gatheral butterfly/calendar
-            constraints with JAX autodiff Greeks in 14 ms (<strong>&lt; 0.4 bps RMSE</strong>).
+            <strong>SVI Volatility Surface &amp; Greeks Engine (Python/JAX · GitHub):</strong>{" "}
+            Implemented arbitrage-free SVI surface calibration enforcing Gatheral butterfly and
+            calendar constraints, computing Greeks via JAX autodiff in 14 ms (<strong>&lt; 0.4 bps RMSE</strong>).
           </li>
           <li>
-            <strong>Event-Driven Market Microstructure Simulator (Python/Cython · GitHub):</strong>{" "}
-            Agent-based LOB simulator implementing Avellaneda-Stoikov quoting under Hawkes toxic
-            order flow, reducing inventory variance by 38%.
+            <strong>Market Microstructure &amp; Execution Simulator (Python/Cython · GitHub):</strong>{" "}
+            Built an event-driven LOB simulator testing Avellaneda-Stoikov market making under
+            Hawkes toxic order flow, cutting inventory variance by 38%.
           </li>
           <li>
-            <strong>ML Integrated with TradingView &amp; Forex Collaboration:</strong> Built a live
-            ML Logistic Regression forecasting indicator in PineScript synced with Alpaca API;
-            collaborated with active Forex traders on indicator engineering &amp; MT5 workflows.
+            <strong>ML Indicators &amp; Forex Trading Collaboration:</strong> Developed a live
+            Machine Learning (Logistic Regression) indicator in PineScript connected to Alpaca API,
+            and worked with active Forex traders on signal testing and MT5 workflows.
           </li>
         </ul>
 
