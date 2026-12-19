@@ -264,6 +264,72 @@ export const PROFILE = {
       featured: true,
     },
     {
+      id: "itch-mdp3-feed-handler",
+      title: "NASDAQ ITCH 5.0 / MoldUDP64 Binary Feed Handler",
+      category: "Low-Latency Systems",
+      year: "2026",
+      metric: "Zero-Copy · SPSC Ring",
+      tagline:
+        "Ultra-low-latency C++20 exchange feed decoder with packed MoldUDP64 framing, sequence-gap arbitration, and cache-line-isolated SPSC transport.",
+      description:
+        "Infrastructure-grade market data feed handler decoding big-endian ITCH 5.0 wire messages (Add, Execute, Delete) with 48-bit nanosecond timestamps and shadow-index lock-free ring buffers to eliminate MESI L1 false sharing.",
+      architecture: [
+        "Packed wire-format structs with branch-minimal endian swaps and strict stale-packet / sequence-gap detection.",
+        "alignas(64) SPSC lock-free ring buffer with cached shadow head/tail indices avoiding cross-core cache invalidations.",
+        "Synthetic MoldUDP64 burst benchmark measuring end-to-end decode + enqueue p50/p99 latency in nanoseconds.",
+      ],
+      results: [
+        "Decodes 200,000+ binary ITCH messages per burst with zero heap allocations on the hot path.",
+        "Eliminates cross-core MESI coherence stalls between NIC reader and order-book consumer threads.",
+      ],
+      stack: ["C++20", "MoldUDP64", "NASDAQ ITCH 5.0", "Lock-Free SPSC", "CMake"],
+      githubUrl: "https://github.com/Samartha-Tilwankar/itch-mdp3-feed-handler",
+      featured: true,
+    },
+    {
+      id: "lockfree-l3-orderbook-arena",
+      title: "Cache-Aligned Lock-Free L3 Order Book Arena",
+      category: "Low-Latency Systems",
+      year: "2026",
+      metric: "O(1) Bitscan BBO · Slab",
+      tagline:
+        "Zero-allocation C++20 Level-3 order book using a 64-byte aligned slab arena, intrusive FIFO price queues, and 64-bit hardware bitscan BBO.",
+      description:
+        "Built for deterministic sub-microsecond market making and microstructure replay. Replaces std::map/std::unordered_map with a pre-allocated slab pool, open-addressed SplitMix64 hash index, and hardware std::countl_zero/std::countr_zero best-bid/ask lookup.",
+      architecture: [
+        "64-byte cache-line-aligned OrderNode slab pool with O(1) free-stack recycling and zero malloc/free jitter.",
+        "Intrusive doubly-linked FIFO queues per tick level + 64-bit bitmap BBO discovery across 4,096 price ticks.",
+        "Real-time top-of-book Order Flow Imbalance (OFI) computed directly from active price-level aggregates.",
+      ],
+      results: [
+        "O(1) add/cancel/BBO operations across 65,536 concurrent resting orders with zero dynamic allocations.",
+      ],
+      stack: ["C++20", "Slab Allocator", "Hardware Bitscan", "L3 Order Book", "CMake"],
+      githubUrl: "https://github.com/Samartha-Tilwankar/lockfree-l3-orderbook-arena",
+      featured: true,
+    },
+    {
+      id: "pretrade-risk-gateway-cpp",
+      title: "Sub-Microsecond Pre-Trade Risk & FIX 4.2 Gateway",
+      category: "Low-Latency Systems",
+      year: "2026",
+      metric: "Zero-Alloc FIX · STP",
+      tagline:
+        "Inline deterministic pre-trade risk firewall and zero-allocation FIX 4.2 parser with atomic kill switch, fat-finger collar, and self-trade prevention.",
+      description:
+        "Production-style order-entry risk layer validating incoming FIX 4.2 NewOrderSingle messages against notional caps, basis-point price collars, wash-trade guards, and a nanosecond token-bucket rate limiter.",
+      architecture: [
+        "Zero-allocation std::string_view FIX 4.2 tag-value parser extracting ClOrdID, Side, Qty, and Limit Price.",
+        "alignas(64) atomic kill switch, fat-finger bps collar, self-trade prevention (STP), and token-bucket throttle.",
+      ],
+      results: [
+        "Validates 100,000+ FIX 4.2 orders per run with sub-microsecond average per-order risk check latency.",
+      ],
+      stack: ["C++20", "FIX 4.2", "Pre-Trade Risk", "Atomic Kill Switch", "CMake"],
+      githubUrl: "https://github.com/Samartha-Tilwankar/pretrade-risk-gateway-cpp",
+      featured: true,
+    },
+    {
       id: "lob-matching-engine",
       title: "Nanosecond Limit Order Book & Matching Engine",
       category: "Low-Latency Systems",

@@ -167,10 +167,13 @@ export function NitTrichyResume() {
             Causal HAR-RV-CJ, and a 7-layer anti-lookahead audit (0.000000000000 leak diff).
           </li>
           <li>
-            <strong>Nanosecond Limit Order Book &amp; Matching Engine (C++20 · GitHub):</strong>{" "}
-            Zero-allocation price-time priority matching engine with slab allocator, bitmap price
-            levels, and lock-free SPSC ring buffer achieving <strong>310 ns median / 1.8 µs p99</strong>{" "}
-            and <strong>4.6M ops/sec</strong>.
+            <strong>C++20 Trading Infrastructure Suite (GitHub — 4 Repositories):</strong> Built
+            zero-allocation <strong>NASDAQ ITCH 5.0 / MoldUDP64 Feed Handler</strong> (lock-free
+            SPSC ring buffer), <strong>Cache-Aligned L3 Order Book Arena</strong> (64-bit hardware
+            bitscan BBO &amp; intrusive FIFO queues), <strong>Sub-Microsecond Pre-Trade Risk &amp;
+            FIX 4.2 Gateway</strong> (atomic kill switch, fat-finger collar, STP), and{" "}
+            <strong>Nanosecond LOB Matching Engine</strong> (<strong>310 ns median / 1.8 µs p99 ·
+            4.6M ops/sec</strong>).
           </li>
           <li>
             <strong>Kalman-Filtered Statistical Arbitrage Engine (Python · GitHub):</strong>{" "}

@@ -34,6 +34,7 @@ import {
   type ResearchNote,
 } from "@/data/profile";
 import { StochasticCanvas } from "./StochasticCanvas";
+import { OrderBookPlayground } from "./OrderBookPlayground";
 import { CommandPalette } from "./CommandPalette";
 import { NoteModal } from "./NoteModal";
 
@@ -95,6 +96,7 @@ export function PortfolioShell() {
     PROFILE.projects[0]?.id ?? null
   );
   const [activeNote, setActiveNote] = useState<ResearchNote | null>(null);
+  const [labTab, setLabTab] = useState<"lob" | "ou">("lob");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [istTime, setIstTime] = useState<string>("");
@@ -434,7 +436,7 @@ export function PortfolioShell() {
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href="/terminal"
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-400 px-5 py-3 text-xs font-extrabold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:opacity-95"
                 >
                   <Activity className="h-4 w-4" />
                   Launch Live 24/7 Quant Terminal
@@ -443,12 +445,7 @@ export function PortfolioShell() {
 
                 <Link
                   href="/resume"
-                  className="inline-flex items-center gap-2 rounded-xl border px-5 py-3 text-xs font-semibold transition hover:bg-[var(--surface-subtle)]"
-                  style={{
-                    borderColor: "var(--border-strong)",
-                    backgroundColor: "var(--surface)",
-                    color: "var(--ink)",
-                  }}
+                  className="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-5 py-3 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20"
                 >
                   <FileText className="h-4 w-4" />
                   NIT Trichy Resume &amp; PDF
@@ -460,12 +457,12 @@ export function PortfolioShell() {
                   rel="noreferrer"
                   className="inline-flex items-center gap-2 rounded-xl border px-4 py-3 text-xs font-semibold transition hover:bg-[var(--surface-subtle)]"
                   style={{
-                    borderColor: "var(--border)",
-                    color: "var(--ink-secondary)",
+                    borderColor: "var(--border-strong)",
+                    color: "var(--ink)",
                   }}
                 >
                   <Github className="h-4 w-4" />
-                  GitHub
+                  GitHub (7+ Repos)
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               </div>
@@ -498,32 +495,67 @@ export function PortfolioShell() {
               ))}
             </div>
 
-            {/* Interactive Stochastic Process Simulator */}
+            {/* Interactive Quant Lab Switcher: Live C++20 L3 Order Book + OU Simulator */}
             <div
-              className="overflow-hidden rounded-2xl border"
+              className="overflow-hidden rounded-2xl border shadow-2xl"
               style={{
-                borderColor: "var(--border)",
+                borderColor: "var(--border-strong)",
                 backgroundColor: "var(--surface)",
               }}
             >
-              <StochasticCanvas />
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5"
+                style={{
+                  borderColor: "var(--border)",
+                  backgroundColor: "var(--surface-subtle)",
+                }}
+              >
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setLabTab("lob")}
+                    className={`cursor-pointer rounded-lg px-3 py-1.5 font-mono-tech text-[11px] font-semibold transition ${
+                      labTab === "lob"
+                        ? "bg-cyan-400 text-slate-950 shadow-sm"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    01 · Live C++20 L3 Order Book Sandbox
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLabTab("ou")}
+                    className={`cursor-pointer rounded-lg px-3 py-1.5 font-mono-tech text-[11px] font-semibold transition ${
+                      labTab === "ou"
+                        ? "bg-indigo-400 text-slate-950 shadow-sm"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    02 · Ornstein-Uhlenbeck Spread Lab
+                  </button>
+                </div>
+                <span className="font-mono-tech text-[10px]" style={{ color: "var(--ink-muted)" }}>
+                  Interactive · Real-Time Client Engine
+                </span>
+              </div>
+              {labTab === "lob" ? <OrderBookPlayground /> : <StochasticCanvas />}
             </div>
           </section>
 
           {/* ===================== 02. LIVE QUANT TERMINAL SHOWCASE ===================== */}
           <section id="terminal-showcase" className="scroll-mt-20">
-            <div className="relative overflow-hidden rounded-2xl border border-emerald-500/35 bg-gradient-to-br from-[#0b1724] via-[#0c1220] to-[#080d16] p-6 text-slate-100 shadow-2xl sm:p-8">
+            <div className="relative overflow-hidden rounded-2xl border border-cyan-500/35 bg-gradient-to-br from-[#0b132b] via-[#0c1124] to-[#080b18] p-6 text-slate-100 shadow-2xl sm:p-8">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="max-w-2xl space-y-2.5">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 font-mono-tech text-[11px] font-semibold text-emerald-300">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                  <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3 py-1 font-mono-tech text-[11px] font-semibold text-cyan-300">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-400" />
                     FLAGSHIP LIVE SYSTEM · 24/7 PRODUCTION ENGINE
                   </div>
                   <h2 className="font-serif-display text-3xl text-white sm:text-4xl">
                     Unified Multi-Market Quant Terminal
                   </h2>
                   <p className="text-sm leading-relaxed text-slate-300">
-                    Built and deployed live on <span className="font-mono-tech text-emerald-300">samartha.online/terminal</span>.
+                    Built and deployed live on <span className="font-mono-tech text-cyan-300">samartha.online/terminal</span>.
                     Streams real-time <strong>Crypto 24/7</strong> (Binance 100ms L5 Order Book + Deribit Options Net GEX),
                     <strong> US Equities &amp; Options</strong> (Alpaca + yfinance), and <strong>India NSE/BSE</strong> (NIFTY / SENSEX / Kotak Neo v3)
                     through an 8-timeframe event-clock 4-alpha matrix with mathematical zero-lookahead verification.
@@ -532,7 +564,7 @@ export function PortfolioShell() {
 
                 <Link
                   href="/terminal"
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-400 px-5 py-3 text-xs font-extrabold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:opacity-95"
                 >
                   <Terminal className="h-4 w-4" />
                   Open Live Terminal
