@@ -101,8 +101,11 @@
     size: A4;
   }
 
-  body {
+  html,
+  body,
+  .dark body {
     background: #ffffff !important;
+    background-color: #ffffff !important;
     background-image: none !important;
     color: #000000 !important;
     font-size: 10pt !important;
