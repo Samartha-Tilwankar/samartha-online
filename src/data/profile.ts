@@ -73,7 +73,7 @@ export const PROFILE = {
   availability: "Open to Quant Research · Quant Trading · Low-Latency Systems Roles",
   location: "NIT Trichy, India (IST · UTC+5:30)",
   graduation: "B.Tech '27 · NIT Trichy",
-  email: "tp@nitt.edu",
+  email: "sam.maths.science@gmail.com",
   phone: "+91-9860185248",
 
   links: {
@@ -508,7 +508,7 @@ export const PROFILE = {
     period: "2023 — Present",
     gpa: "NIT Trichy",
     records: [
-      { year: "2023–Present", degree: "B.Tech – CHEM", institution: "NIT, Trichy", score: "Pursuing" },
+      { year: "2023–Present", degree: "B.Tech – CHEM", institution: "NIT, Trichy", score: "6.85" },
       { year: "2023", degree: "Class XII (CBSE)", institution: "Alard Public School, CBSE", score: "91.8%" },
       { year: "2021", degree: "Class X", institution: "Blue Ridge Public School", score: "96.4%" },
     ],
