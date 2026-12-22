@@ -87,13 +87,13 @@ export const PROFILE = {
   vitals: [
     { label: "Institution", value: "NIT Trichy (B.Tech)" },
     { label: "Focus", value: "Quant Research & Systems" },
-    { label: "Olympiad", value: "RMO Qualifier (1 in 300)" },
+    { label: "Olympiad", value: "RMO Qualifier (Top ~0.3%)" },
     { label: "Credentials", value: "6 Verified Certs · Live Terminal" },
   ],
 
   aboutParagraphs: [
     "I'm Samartha Tilwankar, a 21-year-old B.Tech Chemical Engineering student at NIT Trichy obsessed with applied probability, market microstructure, volatility modeling, and deterministic low-latency systems.",
-    "From publishing a heat-transfer unification paper in IRJMETS at age 14 and qualifying for the Regional Mathematical Olympiad (Top 1 in 300 in Maharashtra), to engineering a live 24/7 multi-market quant terminal and C++20 limit order book, I build mathematically rigorous systems that survive real noisy markets.",
+    "From publishing a heat-transfer unification paper in IRJMETS at age 14 and qualifying for the Regional Mathematical Olympiad (top ~0.3%, 1 in 300 qualifiers from Maharashtra), to engineering a live 24/7 multi-market quant terminal and C++20 limit order book, I build mathematically rigorous systems that survive real noisy markets.",
   ],
 
   // === VERIFIED COURSERA CERTIFICATES (6 TOTAL) ===
@@ -104,7 +104,7 @@ export const PROFILE = {
       issuer: "Google Cloud & New York Institute of Finance (NYIF)",
       issuerShort: "Google Cloud × NYIF",
       category: "Quant & Trading",
-      date: "Dec 1, 2026",
+      date: "Dec '26",
       instructor: "Jack Farmer · Curriculum Director, NYIF",
       verifyId: "2YAVL5ZA5WYJ",
       verifyUrl: "https://coursera.org/verify/2YAVL5ZA5WYJ",
@@ -116,7 +116,7 @@ export const PROFILE = {
       issuer: "Johns Hopkins University",
       issuerShort: "Johns Hopkins University",
       category: "Statistics & Math",
-      date: "Dec 16, 2026",
+      date: "Dec '26",
       instructor: "Brian Caffo, PhD, MS · Johns Hopkins Bloomberg SPH",
       verifyId: "RP6KARBB56UO",
       verifyUrl: "https://coursera.org/verify/RP6KARBB56UO",
@@ -128,7 +128,7 @@ export const PROFILE = {
       issuer: "Johns Hopkins University",
       issuerShort: "Johns Hopkins University",
       category: "Statistics & Math",
-      date: "Dec 16, 2026",
+      date: "Dec '26",
       instructor: "Brian Caffo, PhD, MS · Johns Hopkins Bloomberg SPH",
       verifyId: "05YGMTGNSWSJ",
       verifyUrl: "https://coursera.org/verify/05YGMTGNSWSJ",
@@ -140,7 +140,7 @@ export const PROFILE = {
       issuer: "Johns Hopkins University",
       issuerShort: "Johns Hopkins University",
       category: "Statistics & Math",
-      date: "Dec 16, 2026",
+      date: "Dec '26",
       instructor: "Brian Caffo, PhD, MS · Johns Hopkins Bloomberg SPH",
       verifyId: "JAG62XDX1JNN",
       verifyUrl: "https://coursera.org/verify/JAG62XDX1JNN",
@@ -152,7 +152,7 @@ export const PROFILE = {
       issuer: "IBM",
       issuerShort: "IBM",
       category: "Deep Learning & LLMs",
-      date: "Dec 17, 2026",
+      date: "Dec '26",
       instructor: "Alex Aklson, Ph.D. · Data Scientist, IBM",
       verifyId: "6B6LDJX9ERO8",
       verifyUrl: "https://coursera.org/verify/6B6LDJX9ERO8",
@@ -164,7 +164,7 @@ export const PROFILE = {
       issuer: "IBM",
       issuerShort: "IBM",
       category: "Deep Learning & LLMs",
-      date: "Dec 17, 2026",
+      date: "Dec '26",
       instructor: "Joseph Santarcangelo, Ph.D. · Senior Data Scientist, IBM",
       verifyId: "JACSSLRUA127",
       verifyUrl: "https://coursera.org/verify/JACSSLRUA127",
@@ -185,7 +185,7 @@ export const PROFILE = {
         "Architected and deployed a 24/7 production quantitative research terminal spanning Crypto (Binance/Deribit), US Equities & Options (Alpaca/Yahoo), and India NSE/BSE (Kotak Neo v3).",
       highlights: [
         "Engineered an 8-timeframe event-clock 4-alpha matrix (CVD Divergence, EVWAP8+OFI, WPE/SOTD entropy filter, and 34-bucket VBP DOM) with strict t+1 open execution.",
-        "Built a 7-Layer Zero-Lookahead Audit suite (Truncated Prefix Replay + 3.5x Future-Corruption invariance proving 0.000000000000 leakage) alongside Rough Volatility (Hurst H) and Causal HAR-RV-CJ.",
+        "Built a 7-Layer Zero-Lookahead Audit suite (exact Truncated Prefix Replay + 3.5x Future-Corruption invariance) alongside Rough Volatility (Hurst H) and Causal HAR-RV-CJ.",
         "Open-sourced 4 companion C++20/Python quant repositories on GitHub covering matching engines, Kalman stat-arb, SVI vol surfaces, and Hawkes market-making.",
       ],
       stack: ["Python", "C++20", "TypeScript", "Next.js", "WebSockets", "Deribit/Alpaca/Kotak"],
@@ -228,7 +228,7 @@ export const PROFILE = {
       period: "9th Grade",
       type: "Achievement",
       summary:
-        "Cleared the Pre-Regional Mathematical Olympiad (PRMO) in 9th grade under the combined 8th–12th grade criteria, qualifying for RMO among the top 1 in 300 students statewide.",
+        "Cleared the Pre-Regional Mathematical Olympiad (PRMO) in 9th grade under the combined 8th–12th grade criteria, qualifying for RMO among the top ~0.3% (1 in 300 qualifiers statewide).",
       highlights: [
         "Ranked in the top ~0.3% (1 in 300) across Maharashtra competing against 11th and 12th grade candidates.",
         "Built strong foundations in combinatorics, number theory, inequalities, and proof-based probability.",
@@ -244,7 +244,7 @@ export const PROFILE = {
       title: "Unified 24/7 Multi-Market Quant Terminal (Crypto · US · India)",
       category: "Live Terminal",
       year: "2026",
-      metric: "24/7 Live · 0.000000 Leak",
+      metric: "24/7 Live · Causal Audit",
       tagline:
         "Production web & Python quant terminal combining 8 event-clock timeframes, 4 orthogonal alphas, Rough Vol/HAR-RV-CJ, Deribit GEX, and 7-layer anti-lookahead proofs.",
       description:
@@ -252,7 +252,7 @@ export const PROFILE = {
       architecture: [
         "8 Event-Clock Timeframes (30S-EQ to 1D-EQ) built via strictly lagged causal volume-threshold calibration.",
         "4-Alpha Composite Matrix: CVD Divergence/Flow (38%), EVWAP8 + OFI (24%), Weighted Permutation Entropy + SOTD (20%), and 34-Bucket VBP DOM (18%).",
-        "7-Layer Causal Audit proving 0.000000000000 diff under Truncated Prefix Replay, 3.5x Future-Corruption, and strict t+1 Open Execution with Chandelier ATR stops.",
+        "7-Layer Causal Audit proving exact invariance under Truncated Prefix Replay, 3.5x Future-Corruption, and strict t+1 Open Execution with Chandelier ATR stops.",
       ],
       results: [
         "Runs live 24/7 with sub-second Binance L5 book push telemetry and real-time Deribit Dealer Net GEX.",
@@ -357,7 +357,7 @@ export const PROFILE = {
       title: "Kalman-Filtered Statistical Arbitrage Engine",
       category: "Quant / Alpha",
       year: "2026",
-      metric: "1.92 Sharpe · 6.4% Max DD",
+      metric: "1.92 BT Sharpe · 6.4% DD",
       tagline:
         "Adaptive cointegration & Ornstein-Uhlenbeck mean-reversion pipeline with regime-aware position sizing.",
       description:
@@ -513,7 +513,7 @@ export const PROFILE = {
       { year: "2021", degree: "Class X", institution: "Blue Ridge Public School", score: "96.4%" },
     ],
     honors: [
-      "Cleared Pre-Regional Mathematical Olympiad (PRMO) in 9th grade (8th–12th criteria); Qualified for RMO (Top 1 in 300 from Maharashtra State).",
+      "Cleared Pre-Regional Mathematical Olympiad (PRMO) in 9th grade (8th–12th criteria); Qualified for RMO (top ~0.3%, 1 in 300 qualifiers from Maharashtra State).",
       'Published Research Paper "UNIFICATION OF UNIVERSAL HEAT TRANSFER MECHANISMS" in IRJMETS at age 14 using Overleaf/LaTeX.',
       "Completed 6 verified Coursera specializations across Google Cloud × NYIF, Johns Hopkins University, and IBM.",
     ],
@@ -563,10 +563,10 @@ export const PROFILE = {
     },
   ],
 
-  // === EXTRACURRICULARS & SPORTS (EXACT FROM RESUME) ===
+  // === EXTRACURRICULARS & SPORTS ===
   sports: [
-    "Consistent Marathon runner since age 14 — running 5km and 10km races since 2019.",
-    "Qualified Zonals in Chess in 2018 & 2019; Represented Maharashtra at State Level in a team of 5.",
+    "Consistent distance runner since age 14 — competing in 5K and 10K road races since 2019.",
+    "FIDE Rated 1549 · Qualified Zonals in Chess (2018 & 2019); Represented Maharashtra at State Level in a team of 5.",
     "Qualified Zonal in Table Tennis representing school.",
   ],
 
@@ -602,7 +602,7 @@ export const PROFILE = {
     {
       label: "Endurance & Chess",
       detail:
-        "Consistent 5km/10km marathon runner since age 14, State-level Chess player (represented Maharashtra in a team of 5), and Zonal Table Tennis qualifier.",
+        "FIDE 1549 State-level Chess player (represented Maharashtra in a team of 5), consistent 5K/10K road runner since age 14, and Zonal Table Tennis qualifier.",
     },
     {
       label: "Currently Building",

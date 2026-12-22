@@ -37,6 +37,7 @@
     scroll-behavior: smooth;
     background-color: var(--bg);
     color: var(--ink);
+    overflow-x: hidden;
   }
 
   body {
@@ -45,6 +46,7 @@
     font-family: "Inter", system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
   }
 
   .dark body {
@@ -97,7 +99,7 @@
 
 @media print {
   @page {
-    margin: 0.45in;
+    margin: 0.35in;
     size: A4;
   }
 
@@ -108,7 +110,7 @@
     background-color: #ffffff !important;
     background-image: none !important;
     color: #000000 !important;
-    font-size: 10pt !important;
+    font-size: 9.5pt !important;
   }
 
   .no-print {
