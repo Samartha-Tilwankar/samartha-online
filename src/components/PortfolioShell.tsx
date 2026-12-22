@@ -389,7 +389,7 @@ export function PortfolioShell() {
               >
                 <span className="inline-flex items-center gap-2">
                   <Mail className="h-3.5 w-3.5" />
-                  {copiedEmail ? "Copied tp@nitt.edu" : PROFILE.email}
+                  {copiedEmail ? `Copied ${PROFILE.email}` : PROFILE.email}
                 </span>
                 {copiedEmail ? (
                   <Check className="h-3.5 w-3.5 text-emerald-400" />
